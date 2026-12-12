@@ -1,7 +1,14 @@
-# Tauri + Vanilla
+# Nabla — Fleet Management & AR Courier System
 
-This template should help get you started developing with Tauri in vanilla HTML, CSS and Javascript.
+Aplikasi desktop & web pemantauan armada kurir berbasis **Tauri**, **Leaflet**, dan **OSRM** dengan sinkronisasi *real-time* antara **Dashboard Admin** dan **Aplikasi Kurir**.
 
-## Recommended IDE Setup
+## Fitur Utama
+- **Navigasi AR & Peta Live:** Pelacakan posisi kurir, simulasi rute jalan raya OSRM, dan kompas arah tujuan.
+- **Dashboard Admin Armada:** Manajemen tambah/hapus kurir, penugasan order cepat, dan pemantauan seluruh armada sekaligus.
+- **Bukti Foto Paket (POD) & Chat Live:** Komunikasi dua arah antara Admin dan Kurir dengan dukungan kamera langsung maupun unggah file gambar terkompresi.
+- **Cetak Struk & Laporan PDF:** Pembuatan rekap pengiriman harian siap cetak.
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+## Cara Menjalankan (Development)
+```bash
+npm install
+WEBKIT_DISABLE_DMABUF_RENDERER=1 LIBGL_ALWAYS_SOFTWARE=1 npm run tauri dev
