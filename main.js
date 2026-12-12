@@ -459,6 +459,11 @@ function formatArrivalClock(secondsFromNow) {
 }
 
 function updateSendNowButtonUI() {
+  if (typeof hasActiveTarget !== "undefined" && !hasActiveTarget) {
+    document.querySelectorAll("button").forEach(function(b) {
+      if ((b.textContent || "").indexOf("Kirim Sekarang") !== -1) b.style.setProperty("display", "none", "important");
+    });
+  }
   const btn = document.getElementById("btn-header-send");
   const btnDone = document.getElementById("btn-complete-active-stop");
   const pill = document.getElementById("task-pill-status");
