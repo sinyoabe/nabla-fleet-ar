@@ -1591,3 +1591,136 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
   handleCourierPickedFile(e.target.files?.[0]);
   e.target.value = "";
 });
+
+
+// ============================================================================
+// NABLA AR PRECISION ENGINE (CIRCULAR COMPASS SMOOTHING + 60FPS INTERPOLATION)
+// ============================================================================
+(function initNablaARPrecision() {
+  let rawHeading = null;
+  let smoothSin = 0;
+  let smoothCos = 1;
+  let hasCompassInit = false;
+  let currentVisualDiff = 0;
+
+  // Normalisasi sudut terpendek (-180 s/d +180)
+  function shortestAngleDiff(targetDeg, currentDeg) {
+    return ((targetDeg - currentDeg + 540) % 360) - 180;
+  }
+
+  // Ambil kompas absolut (Android deviceorientationabsolute & iOS webkitCompassHeading)
+  function handleOrientation(event) {
+    let heading = null;
+    if (typeof event.webkitCompassHeading === "number" && !isNaN(event.webkitCompassHeading)) {
+      heading = event.webkitCompassHeading;
+    } else if (event.alpha !== null && !isNaN(event.alpha)) {
+      // Pada Android, alpha berlawanan arah jarum jam; konversi ke azimuth kompas (0=Utara, 90=Timur)
+      heading = (360 - event.alpha) % 360;
+    }
+    if (heading === null) return;
+
+    // Kompensasi orientasi layar (portrait / landscape)
+    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    heading = (heading + screenAngle + 360) % 360;
+    rawHeading = heading;
+
+    // Circular Low-Pass Filter (menghilangkan jitter sensor tanpa glitch 0/360)
+    const rad = (heading * Math.PI) / 180;
+    const alphaFilter = 0.14; // Semakin kecil = semakin halus & stabil
+    if (!hasCompassInit) {
+      smoothSin = Math.sin(rad);
+      smoothCos = Math.cos(rad);
+      hasCompassInit = true;
+    } else {
+      smoothSin = smoothSin * (1 - alphaFilter) + Math.sin(rad) * alphaFilter;
+      smoothCos = smoothCos * (1 - alphaFilter) + Math.cos(rad) * alphaFilter;
+    }
+  }
+
+  window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+  window.addEventListener("deviceorientation", handleOrientation, true);
+
+  // Dapatkan koordinat target paling akurat (waypoint tikungan terdekat atau tujuan akhir)
+  function getActiveNavigationTarget() {
+    try {
+      if (typeof activeRouteCoords !== "undefined" && Array.isArray(activeRouteCoords) && activeRouteCoords.length > 1) {
+        // Ambil titik rute berikutnya (sekitar 40-100m di depan) agar panah menunjuk jalan yang benar
+        const nextIdx = Math.min(2, activeRouteCoords.length - 1);
+        const pt = activeRouteCoords[nextIdx];
+        if (Array.isArray(pt) && pt.length >= 2) {
+          return { lat: pt[0], lng: pt[1], isWaypoint: nextIdx < activeRouteCoords.length - 1 };
+        }
+      }
+      if (typeof targetLat !== "undefined" && typeof targetLng !== "undefined" && targetLat && targetLng) {
+        return { lat: targetLat, lng: targetLng, isWaypoint: false };
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function computeBearing(lat1, lon1, lat2, lon2) {
+    const toRad = (d) => (d * Math.PI) / 180;
+    const toDeg = (r) => (r * 180) / Math.PI;
+    const dLon = toRad(lon2 - lon1);
+    const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+              Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+    return (toDeg(Math.atan2(y, x)) + 360) % 360;
+  }
+
+  // Loop animasi 60fps untuk menggerakkan Segitiga Merah Nabla dengan mulus
+  function renderSmoothARTriangle() {
+    const marker = document.getElementById("ar-target-marker") || document.querySelector(".ar-marker");
+    const container = document.getElementById("ar-view-container") || (marker && marker.parentElement);
+
+    if (marker && container && hasCompassInit) {
+      const filteredHeading = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
+      const slider = document.getElementById("sim-heading-slider") || document.querySelector('input[type="range"]');
+
+      // Gunakan kompas fisik jika tombol Kompas Aktif, atau slider jika mode simulasi
+      const isCompassActive = document.body.innerText.includes("Aktif");
+      const activeCamHeading = isCompassActive ? filteredHeading : (slider ? parseFloat(slider.value) : filteredHeading);
+
+      let targetBearing = null;
+      const navTarget = getActiveNavigationTarget();
+      if (navTarget && typeof currentLat !== "undefined" && typeof currentLng !== "undefined" && currentLat && currentLng) {
+        targetBearing = computeBearing(currentLat, currentLng, navTarget.lat, navTarget.lng);
+      } else {
+        // Fallback baca dari HUD derajat "Arah XXX°"
+        const hudMatch = document.body.innerText.match(/Arah\s+([0-9.]+)°/);
+        if (hudMatch) targetBearing = parseFloat(hudMatch[1]);
+      }
+
+      if (targetBearing !== null && !isNaN(targetBearing)) {
+        const rawDiff = shortestAngleDiff(targetBearing, activeCamHeading);
+        // Interpolasi frame-by-frame (lerp) agar pergerakan horizontal sangat licin
+        currentVisualDiff += (rawDiff - currentVisualDiff) * 0.18;
+
+        const FOV = 68; // Sudut pandang kamera HP standar (~68 derajat)
+        const halfFOV = FOV / 2;
+        const clamped = Math.max(-halfFOV, Math.min(halfFOV, currentVisualDiff));
+        const pct = 50 + (clamped / halfFOV) * 42; // Rentang aman 8% - 92% lebar layar
+
+        marker.style.left = pct.toFixed(2) + "%";
+
+        // Beri indikator arah jika tujuan berada di luar pandangan kamera (kiri/kanan ekstrem)
+        const badge = marker.querySelector("div, span") || marker;
+        if (Math.abs(currentVisualDiff) > halfFOV) {
+          const dirArrow = currentVisualDiff > 0 ? " ➔" : "⬅ ";
+          if (!badge.dataset.baseLabel) badge.dataset.baseLabel = badge.textContent.replace(/^[⬅➔\s]+|[⬅➔\s]+$/g, "");
+          badge.textContent = (currentVisualDiff < 0 ? dirArrow : "") + badge.dataset.baseLabel + (currentVisualDiff > 0 ? dirArrow : "");
+          marker.style.opacity = "0.88";
+        } else {
+          if (badge.dataset.baseLabel) {
+            badge.textContent = badge.dataset.baseLabel;
+            delete badge.dataset.baseLabel;
+          }
+          marker.style.opacity = "1";
+        }
+      }
+    }
+    requestAnimationFrame(renderSmoothARTriangle);
+  }
+
+  requestAnimationFrame(renderSmoothARTriangle);
+})();
