@@ -484,7 +484,7 @@ function updateSendNowButtonUI() {
   } else {
     btn.innerText = "Kirim Sekarang";
     btn.classList.remove("running");
-    if (pill) pill.innerText = "Siap";
+    if (pill) pill.innerText = (typeof hasActiveTarget !== "undefined" && !hasActiveTarget ? "Standby" : "Siap");
     if (btnDone) btnDone.style.display = "none";
   }
 }
