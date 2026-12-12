@@ -154,7 +154,7 @@ function captureFallbackPackageImage() {
   ctx.fillText("NABLA EXPRESS", 172, 115);
   ctx.font = "10px monospace";
   ctx.fillText(new Date().toLocaleString("id-ID"), 172, 134);
-  ctx.fillStyle = "#38bdf8";
+  ctx.fillStyle = "#0f172a";
   ctx.font = "bold 13px sans-serif";
   ctx.fillText("📸 Bukti Foto Kondisi Paket (Kamera Kurir)", 95, 255);
   return canvas.toDataURL("image/jpeg", 0.85);
@@ -1064,7 +1064,7 @@ document.getElementById("btn-edit-current-target").addEventListener("click", () 
 // --- Peta Leaflet & Geocoding ---
 const DEFAULT_POIS = [
   { title: "Lingkar Coffee & Idea (Pleburan)", subtitle: "Jl. Pleburan Barat No. 26, Semarang Selatan", lat: -6.9946, lng: 110.4237 },
-  { title: "Simpang Lima Semarang", subtitle: "Jl. Pandanaran, Mugassari, Semarang", lat: -6.9903, lng: 110.4229 },
+// disabled demo:   { title: "Simpang Lima Semarang", subtitle: "Jl. Pandanaran, Mugassari, Semarang", lat: -6.9903, lng: 110.4229 },
   { title: "Stasiun Semarang Tawang", subtitle: "Jl. Taman Tawang No. 1, Semarang Utara", lat: -6.9644, lng: 110.4281 },
   { title: "Lawang Sewu Semarang", subtitle: "Jl. Pemuda No. 160, Sekayu, Semarang Tengah", lat: -6.9839, lng: 110.4105 }
 ];
@@ -1417,7 +1417,7 @@ function showSimulatedHouse() {
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
       <defs>
         <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#38bdf8"/>
+          <stop offset="0%" stop-color="#0f172a"/>
           <stop offset="100%" stop-color="#bae6fd"/>
         </linearGradient>
         <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
