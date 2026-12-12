@@ -32,7 +32,7 @@ let courierPos = (function() {
     const saved = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
     if (saved && typeof saved.lat === "number" && typeof saved.lng === "number") return saved;
   } catch (e) {}
-  return { lat: -6.9932, lng: 110.4203 };
+  return ((function(){ try { var s = JSON.parse(localStorage.getItem("nabla_last_gps") || "null"); if (s && s.lat && s.lng) return s; } catch(e){} return { lat: -6.9932, lng: 110.4203 }; })());
 })();
 let targetPos = null;
 let hasActiveTarget = true;
