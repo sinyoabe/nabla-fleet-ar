@@ -122,6 +122,131 @@
     </style>
   </head>
   <body>
+
+<!-- NABLA OPENING & LOGIN GATE -->
+<div id="nabla-auth-gate" style="position:fixed; inset:0; z-index:999999; background:radial-gradient(circle at top right, #4c1d95 0%, #1e1b4b 55%, #0f0a1f 100%); display:flex; align-items:center; justify-content:center; padding:18px; font-family:system-ui,-apple-system,sans-serif; color:#ffffff;">
+  <div style="width:100%; max-width:400px; background:rgba(255,255,255,0.07); backdrop-filter:blur(16px); border:1.5px solid rgba(196,181,253,0.3); border-radius:22px; padding:26px 22px; box-shadow:0 24px 60px rgba(0,0,0,0.55);">
+    <div style="text-align:center; margin-bottom:20px;">
+      <div style="width:58px; height:58px; margin:0 auto 12px; border-radius:16px; background:linear-gradient(135deg, #8b5cf6, #5b21b6); display:flex; align-items:center; justify-content:center; font-size:1.65rem; font-weight:900; box-shadow:0 10px 25px rgba(139,92,246,0.45);">N</div>
+      <div style="font-size:0.72rem; letter-spacing:1.6px; text-transform:uppercase; color:#c4b5fd; font-weight:700;">Fleet &amp; AR Logistics</div>
+      <h1 style="margin:4px 0 6px; font-size:1.45rem; font-weight:800; color:#ffffff;">Selamat Datang di Nabla</h1>
+      <p style="margin:0; font-size:0.8rem; color:#ddd6fe; line-height:1.4;">Silakan masuk menggunakan akun resmi armada untuk mengakses navigasi dan pemantauan pengiriman.</p>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; background:rgba(15,10,31,0.55); padding:5px; border-radius:12px; margin-bottom:16px; border:1px solid rgba(196,181,253,0.2);">
+      <button type="button" id="gate-role-courier" style="padding:8px; border:none; border-radius:9px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:0.2s;">🛵 Kurir Lapangan</button>
+      <button type="button" id="gate-role-admin" style="padding:8px; border:none; border-radius:9px; font-size:0.78rem; font-weight:700; cursor:pointer; transition:0.2s;">🛡️ Admin Pusat</button>
+    </div>
+
+    <form id="nabla-login-form" style="display:flex; flex-direction:column; gap:12px;">
+      <div>
+        <label style="display:block; font-size:0.73rem; font-weight:700; color:#e9d5ff; margin-bottom:5px;">ID / Username Pengguna</label>
+        <input type="text" id="gate-username" autocomplete="username" placeholder="Masukkan username..." required style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; border:1.5px solid rgba(196,181,253,0.35); background:rgba(15,10,31,0.65); color:#ffffff; font-size:0.88rem; outline:none;" />
+      </div>
+      <div>
+        <label style="display:block; font-size:0.73rem; font-weight:700; color:#e9d5ff; margin-bottom:5px;">Kata Sandi / PIN Akses</label>
+        <input type="password" id="gate-password" autocomplete="current-password" placeholder="••••••••" required style="width:100%; box-sizing:border-box; padding:11px 13px; border-radius:11px; border:1.5px solid rgba(196,181,253,0.35); background:rgba(15,10,31,0.65); color:#ffffff; font-size:0.88rem; outline:none;" />
+      </div>
+      <div id="gate-error-msg" style="display:none; background:rgba(239,68,68,0.2); border:1px solid #f87171; color:#fecaca; padding:8px 11px; border-radius:9px; font-size:0.76rem; font-weight:600; text-align:center;"></div>
+      <button type="submit" style="margin-top:4px; width:100%; padding:12px; border:none; border-radius:12px; background:linear-gradient(135deg, #8b5cf6, #6d28d9); color:#ffffff; font-size:0.9rem; font-weight:800; cursor:pointer; box-shadow:0 10px 24px rgba(109,40,217,0.45);">🔓 Masuk ke Sistem</button>
+    </form>
+
+    <div style="margin-top:16px; padding-top:12px; border-top:1px solid rgba(196,181,253,0.16); text-align:center; font-size:0.71rem; color:#a78bfa;">
+      Sistem Terproteksi • Nabla Logistics v1.0
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  const PAGE_ROLE = "admin";
+  const SESSION_KEY = "nabla_auth_session_v1";
+  const CREDENTIALS = {
+    courier: { user: "kurir", pass: "1234", label: "Kurir Lapangan" },
+    admin:   { user: "admin", pass: "nabla2026", label: "Admin Pusat" }
+  };
+
+  let selectedRole = PAGE_ROLE;
+  const gate = document.getElementById("nabla-auth-gate");
+  const btnCourier = document.getElementById("gate-role-courier");
+  const btnAdmin = document.getElementById("gate-role-admin");
+  const inpUser = document.getElementById("gate-username");
+  const inpPass = document.getElementById("gate-password");
+  const errBox = document.getElementById("gate-error-msg");
+
+  function syncRoleUI(role) {
+    selectedRole = role;
+    errBox.style.display = "none";
+    if (role === "courier") {
+      btnCourier.style.background = "#7c3aed";
+      btnCourier.style.color = "#ffffff";
+      btnAdmin.style.background = "transparent";
+      btnAdmin.style.color = "#c4b5fd";
+      inpUser.placeholder = "Username kurir (contoh: kurir)";
+    } else {
+      btnAdmin.style.background = "#7c3aed";
+      btnAdmin.style.color = "#ffffff";
+      btnCourier.style.background = "transparent";
+      btnCourier.style.color = "#c4b5fd";
+      inpUser.placeholder = "Username admin (contoh: admin)";
+    }
+  }
+
+  function checkExistingSession() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (saved && saved.authenticated) {
+        if (PAGE_ROLE === "admin" && saved.role !== "admin") {
+          return false;
+        }
+        gate.style.display = "none";
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  btnCourier.addEventListener("click", () => syncRoleUI("courier"));
+  btnAdmin.addEventListener("click", () => syncRoleUI("admin"));
+
+  document.getElementById("nabla-login-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const u = inpUser.value.trim().toLowerCase();
+    const p = inpPass.value.trim();
+    const valid = CREDENTIALS[selectedRole];
+
+    if (u === valid.user && p === valid.pass) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        authenticated: true,
+        role: selectedRole,
+        user: u,
+        loginAt: new Date().toISOString()
+      }));
+      if (selectedRole === "admin" && PAGE_ROLE !== "admin") {
+        window.location.href = "admin.html";
+        return;
+      }
+      if (selectedRole === "courier" && PAGE_ROLE === "admin") {
+        window.location.href = "index.html";
+        return;
+      }
+      gate.style.display = "none";
+    } else {
+      errBox.textContent = "Username atau kata sandi salah untuk akses " + valid.label + ".";
+      errBox.style.display = "block";
+    }
+  });
+
+  window.nablaLogout = function() {
+    localStorage.removeItem(SESSION_KEY);
+    inpPass.value = "";
+    gate.style.display = "flex";
+  };
+
+  syncRoleUI(PAGE_ROLE);
+  checkExistingSession();
+})();
+</script>
+
     <aside class="sidebar">
       <div class="brand-box">
         <div class="brand-logo">N</div>
@@ -181,6 +306,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <b style="font-size:0.88rem;">Daftar Armada Kurir</b>
             <button class="btn-admin" id="btn-open-add-courier" style="padding:5px 10px; font-size:0.72rem;">➕ Tambah Kurir</button>
+          <button type="button" class="btn-admin" onclick="nablaLogout()" style="background:#dc2626; color:#fff;">🔒 Keluar</button>
           </div>
           <div id="courier-list-container" style="display:flex; flex-direction:column; gap:8px; max-height:330px; overflow-y:auto;"></div>
         </div>
