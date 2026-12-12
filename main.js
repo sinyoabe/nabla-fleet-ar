@@ -1,17 +1,3 @@
-function getSafeInitialCoords() {
-  try {
-    var raw = localStorage.getItem("nabla_last_gps");
-    if (raw) {
-      var s = JSON.parse(raw);
-      var lat = Number(s && s.lat);
-      var lng = Number(s && s.lng);
-      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) > 0.1 && Math.abs(lng) > 0.1) {
-        return { lat: lat, lng: lng };
-      }
-    }
-  } catch (e) {}
-  return { lat: -6.9932, lng: 110.4203 };
-}
 (function() {
   try {
     for (var i = localStorage.length - 1; i >= 0; i--) {
@@ -41,7 +27,13 @@ window.alert = function(msg) { showCourierPurpleToast(String(msg), false); };
 const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function");
 const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("nabla_fleet_sync") : null;
 
-let courierPos = getSafeInitialCoords();
+let courierPos = (function() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
+    if (saved && typeof saved.lat === "number" && typeof saved.lng === "number") return saved;
+  } catch (e) {}
+  return ((function(){ try { var s = JSON.parse(localStorage.getItem("nabla_last_gps") || "null"); if (s && s.lat && s.lng) return s; } catch(e){} return { lat: -6.9932, lng: 110.4203 }; })());
+})();
 let targetPos = null;
 let hasActiveTarget = true;
 let isDeliveryStarted = false;
@@ -1867,25 +1859,10 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 
 if (typeof cancelTarget === 'function') cancelTarget();
 
-
-
-(function ensureMapTilesRendered() {
-  function refreshMap() {
-    var el = document.getElementById("map");
-    if (el) {
-      el.style.width = "100%";
-      el.style.height = "100%";
-      el.style.minHeight = "130px";
-    }
+window.addEventListener("load", function() {
+  setTimeout(function() {
     if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
       map.invalidateSize(true);
-      var c = (typeof courierPos !== "undefined" && courierPos && Number.isFinite(courierPos.lat))
-        ? [courierPos.lat, courierPos.lng]
-        : [-6.9932, 110.4203];
-      map.setView(c, map.getZoom() || 16);
     }
-  }
-  window.addEventListener("load", refreshMap);
-  setTimeout(refreshMap, 100);
-  setTimeout(refreshMap, 600);
-})();
+  }, 300);
+});
