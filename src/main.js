@@ -734,7 +734,7 @@ document.getElementById("btn-sim-offer").addEventListener("click", () => {
   const samples = [
     { customer: "Pemesan • Kak Rina", title: "Lawang Sewu Semarang", subtitle: "Jl. Pemuda No. 160, Semarang Tengah", lat: -6.9839, lng: 110.4105, note: "Dokumen prioritas" },
     { customer: "Pemesan • Pak Hendra", title: "Stasiun Semarang Tawang", subtitle: "Jl. Taman Tawang No. 1, Semarang Utara", lat: -6.9644, lng: 110.4281, note: "Paket reguler" },
-    { customer: "Pemesan • Mbak Dita", title: "Lingkar Coffee Pleburan", subtitle: "Jl. Pleburan Barat No. 26, Semarang Selatan", lat: -6.9946, lng: 110.4237, note: "Titip resepsionis" }
+// disabled startup demo:     { customer: "Pemesan • Mbak Dita", title: "Lingkar Coffee Pleburan", subtitle: "Jl. Pleburan Barat No. 26, Semarang Selatan", lat: -6.9946, lng: 110.4237, note: "Titip resepsionis" }
   ];
   receiveAdminOffer(samples[Math.floor(Math.random() * samples.length)]);
 });
@@ -1063,7 +1063,7 @@ document.getElementById("btn-edit-current-target").addEventListener("click", () 
 
 // --- Peta Leaflet & Geocoding ---
 const DEFAULT_POIS = [
-  { title: "Lingkar Coffee & Idea (Pleburan)", subtitle: "Jl. Pleburan Barat No. 26, Semarang Selatan", lat: -6.9946, lng: 110.4237 },
+// disabled startup demo:   { title: "Lingkar Coffee & Idea (Pleburan)", subtitle: "Jl. Pleburan Barat No. 26, Semarang Selatan", lat: -6.9946, lng: 110.4237 },
 // disabled demo:   
   { title: "Stasiun Semarang Tawang", subtitle: "Jl. Taman Tawang No. 1, Semarang Utara", lat: -6.9644, lng: 110.4281 },
   { title: "Lawang Sewu Semarang", subtitle: "Jl. Pemuda No. 160, Sekayu, Semarang Tengah", lat: -6.9839, lng: 110.4105 }
@@ -1737,27 +1737,44 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 // NABLA REAL-TIME GPS AUTO-CENTER ON STARTUP
 // ============================================================================
 (function initLiveGpsNow() {
-  if (!("geolocation" in navigator)) return;
-  function applyPosition(pos) {
-    const lat = pos.coords.latitude;
-    const lng = pos.coords.longitude;
+  var initialSynced = false;
+
+  function enforceStandbyAndCenter(lat, lng) {
     if (typeof currentLat !== "undefined") currentLat = lat;
     if (typeof currentLng !== "undefined") currentLng = lng;
+
     if (typeof userMarker !== "undefined" && userMarker && typeof userMarker.setLatLng === "function") {
       userMarker.setLatLng([lat, lng]);
     }
+
     if (typeof map !== "undefined" && map && typeof map.setView === "function" && !window.__nablaMapCentered) {
-      map.setView([lat, lng], 16);
+      map.setView([lat, lng], 17);
       window.__nablaMapCentered = true;
     }
+
+    // Jika saat startup masih ada teks rute demo lama, picu logika reset bersih (seperti tombol Batal)
+    if (!initialSynced) {
+      initialSynced = true;
+      var bodyText = document.body ? document.body.innerText : "";
+      if (bodyText.indexOf("Simpang Lima") !== -1 || bodyText.indexOf("Mentri Supeno") !== -1) {
+        var cancelBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+          return b.textContent && b.textContent.trim().indexOf("Batal") !== -1;
+        });
+        if (cancelBtn) cancelBtn.click();
+      }
+    }
   }
-  navigator.geolocation.getCurrentPosition(applyPosition, function() {}, {
-    enableHighAccuracy: true,
-    timeout: 8000,
-    maximumAge: 0
-  });
-  navigator.geolocation.watchPosition(applyPosition, function() {}, {
-    enableHighAccuracy: true,
-    maximumAge: 2000
-  });
+
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      function(pos) { enforceStandbyAndCenter(pos.coords.latitude, pos.coords.longitude); },
+      function() {},
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+    navigator.geolocation.watchPosition(
+      function(pos) { enforceStandbyAndCenter(pos.coords.latitude, pos.coords.longitude); },
+      function() {},
+      { enableHighAccuracy: true, maximumAge: 2000 }
+    );
+  }
 })();
