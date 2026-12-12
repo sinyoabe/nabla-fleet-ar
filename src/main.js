@@ -1603,14 +1603,16 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 
 
 
+
+
 // ============================================================================
-// NABLA DIRECT ID GPU AR ENGINE (#ar-marker + #bearing-val + #heading-val)
+// NABLA ALWAYS-LIVE AR MARKER ENGINE (SLIDER + MAGNETOMETER + FALLBACK)
 // ============================================================================
-(function initDirectNablaAR() {
+(function initAlwaysLiveNablaAR() {
   let hasAbs = false;
   let sinSum = 0;
   let cosSum = 1;
-  let sensorReady = false;
+  let sensorActive = false;
   let smoothPx = 0;
   let prevTime = performance.now();
 
@@ -1618,51 +1620,64 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     return ((target - current + 540) % 360) - 180;
   }
 
-  function pushHeading(deg) {
+  function onHeading(deg) {
     if (typeof deg !== "number" || isNaN(deg)) return;
     const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     const norm = (deg + orient + 360) % 360;
     const rad = (norm * Math.PI) / 180;
 
-    if (!sensorReady) {
+    if (!sensorActive) {
       sinSum = Math.sin(rad);
       cosSum = Math.cos(rad);
-      sensorReady = true;
+      sensorActive = true;
     } else {
-      // Adaptive circular smoothing: tenang saat diam, cepat mengikuti saat diputar
       const prevDeg = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
       const speed = Math.abs(angleDelta(norm, prevDeg));
-      const alpha = Math.min(0.24, Math.max(0.08, 0.07 + speed * 0.005));
+      const alpha = Math.min(0.25, Math.max(0.08, 0.07 + speed * 0.005));
       sinSum += (Math.sin(rad) - sinSum) * alpha;
       cosSum += (Math.cos(rad) - cosSum) * alpha;
     }
   }
 
-  window.addEventListener("deviceorientationabsolute", function(e) {
-    if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
-      if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
-      hasAbs = true;
-      pushHeading((360 - e.alpha) % 360);
-    }
-  }, true);
+  function attachSensors() {
+    window.addEventListener("deviceorientationabsolute", function(e) {
+      if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
+        hasAbs = true;
+        onHeading((360 - e.alpha) % 360);
+      }
+    }, true);
 
-  window.addEventListener("deviceorientation", function(e) {
-    if (hasAbs && e.absolute !== true) return;
-    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
-      pushHeading(e.webkitCompassHeading);
-    } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
-      if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
-      pushHeading((360 - e.alpha) % 360);
-    }
-  }, true);
+    window.addEventListener("deviceorientation", function(e) {
+      if (hasAbs && e.absolute !== true) return;
+      if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+        onHeading(e.webkitCompassHeading);
+      } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
+        onHeading((360 - e.alpha) % 360);
+      }
+    }, true);
+  }
 
-  function frame(now) {
+  attachSensors();
+
+  // Minta izin sensor jika browser mewajibkan gesture pengguna
+  document.addEventListener("click", function() {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function(state) {
+        if (state === "granted") attachSensors();
+      }).catch(function() {});
+    }
+  }, { passive: true });
+
+  function loop(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
     prevTime = now;
 
     const pin = document.getElementById("ar-marker");
     const bearingEl = document.getElementById("bearing-val");
     const headingEl = document.getElementById("heading-val");
+    const slider = document.querySelector('input[type="range"]');
     const stage = pin ? pin.parentElement : null;
 
     if (pin && stage) {
@@ -1672,43 +1687,47 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
       pin.style.setProperty("margin-left", "0px", "important");
       pin.style.willChange = "transform";
 
-      const slider = document.querySelector('input[type="range"]');
-      const compassBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
-        return b.textContent && (b.textContent.indexOf("Aktif") !== -1 || b.textContent.indexOf("Kompas") !== -1);
-      });
-      const compassOn = compassBtn ? compassBtn.textContent.indexOf("Aktif") !== -1 : false;
+      // Tentukan camHeading dari sensor kompas jika aktif & mengirim data, jika tidak pakai slider atau #heading-val
+      let camHeading = 0;
+      const hudHeading = headingEl ? parseFloat(headingEl.textContent) : NaN;
+      const sliderVal = slider ? parseFloat(slider.value) : NaN;
 
-      let camHeading = headingEl ? parseFloat(headingEl.textContent) : 0;
-      if (compassOn && sensorReady) {
+      if (sensorActive) {
         camHeading = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
         if (headingEl) headingEl.textContent = Math.round(camHeading);
-      } else if (slider) {
-        camHeading = parseFloat(slider.value) || 0;
+        if (slider && document.activeElement !== slider) {
+          slider.value = Math.round(camHeading);
+        }
+      } else if (!isNaN(sliderVal)) {
+        camHeading = sliderVal;
+        if (headingEl) headingEl.textContent = Math.round(camHeading);
+      } else if (!isNaN(hudHeading)) {
+        camHeading = hudHeading;
       }
 
-      const targetDeg = bearingEl ? parseFloat(bearingEl.textContent) : NaN;
-      if (!isNaN(targetDeg) && !isNaN(camHeading)) {
-        const diff = angleDelta(targetDeg, camHeading);
-        const halfFOV = 35; // Sudut pandang 70 derajat
-        const clamped = Math.max(-halfFOV, Math.min(halfFOV, diff));
+      // Ambil arah tujuan dari #bearing-val (jika masih "--", default ke 0° Utara agar tetap bisa diuji)
+      let targetDeg = bearingEl ? parseFloat(bearingEl.textContent) : NaN;
+      if (isNaN(targetDeg)) targetDeg = 0;
 
-        const stageWidth = stage.clientWidth || window.innerWidth;
-        const maxPx = Math.max(85, (stageWidth / 2) - 55);
-        const goalPx = (clamped / halfFOV) * maxPx;
+      const diff = angleDelta(targetDeg, camHeading);
+      const halfFOV = 35;
+      const clamped = Math.max(-halfFOV, Math.min(halfFOV, diff));
 
-        // Slew-rate limiter (maks 580px/detik) + damping eksponensial halus
-        const factor = 1 - Math.exp(-13 * dt);
-        let move = (goalPx - smoothPx) * factor;
-        const cap = 580 * dt;
-        if (Math.abs(move) > cap) move = Math.sign(move) * cap;
-        smoothPx += move;
+      const stageWidth = stage.clientWidth || window.innerWidth;
+      const maxPx = Math.max(90, (stageWidth / 2) - 55);
+      const goalPx = (clamped / halfFOV) * maxPx;
 
-        pin.style.setProperty("transform", "translate3d(calc(-50% + " + smoothPx.toFixed(2) + "px), 0, 0)", "important");
-      }
+      const factor = 1 - Math.exp(-14 * dt);
+      let move = (goalPx - smoothPx) * factor;
+      const cap = 620 * dt;
+      if (Math.abs(move) > cap) move = Math.sign(move) * cap;
+      smoothPx += move;
+
+      pin.style.setProperty("transform", "translate3d(calc(-50% + " + smoothPx.toFixed(2) + "px), 0, 0)", "important");
     }
 
-    requestAnimationFrame(frame);
+    requestAnimationFrame(loop);
   }
 
-  requestAnimationFrame(frame);
+  requestAnimationFrame(loop);
 })();
