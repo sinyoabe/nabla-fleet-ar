@@ -1474,7 +1474,7 @@ function updateArrowPosition() {
   const markerEl = document.getElementById("ar-marker");
   let diff = ((targetBearing - deviceHeading + 540) % 360) - 180;
   let screenPercent = Math.max(15, Math.min(85, 50 + (diff / 30) * 50));
-  markerEl.style.left = `${screenPercent}%`;
+  /* overridden by smooth GPU engine */
 }
 
 document.getElementById("btn-compass").addEventListener("click", () => {
@@ -1593,70 +1593,50 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 });
 
 
+
+
 // ============================================================================
-// NABLA AR PRECISION ENGINE (CIRCULAR COMPASS SMOOTHING + 60FPS INTERPOLATION)
+// NABLA ULTRA-SMOOTH GPU AR ENGINE (SINGLE COMPASS SOURCE + ONE-EURO FILTER)
 // ============================================================================
-(function initNablaARPrecision() {
-  let rawHeading = null;
+(function initUltraSmoothNablaAR() {
+  let hasAbsoluteSensor = false;
+  let targetHeadingDeg = null;
   let smoothSin = 0;
   let smoothCos = 1;
-  let hasCompassInit = false;
-  let currentVisualDiff = 0;
+  let initialized = false;
+  let currentOffsetPx = 0;
+  let lastFrameTime = performance.now();
 
-  // Normalisasi sudut terpendek (-180 s/d +180)
   function shortestAngleDiff(targetDeg, currentDeg) {
     return ((targetDeg - currentDeg + 540) % 360) - 180;
   }
 
-  // Ambil kompas absolut (Android deviceorientationabsolute & iOS webkitCompassHeading)
-  function handleOrientation(event) {
-    let heading = null;
-    if (typeof event.webkitCompassHeading === "number" && !isNaN(event.webkitCompassHeading)) {
-      heading = event.webkitCompassHeading;
-    } else if (event.alpha !== null && !isNaN(event.alpha)) {
-      // Pada Android, alpha berlawanan arah jarum jam; konversi ke azimuth kompas (0=Utara, 90=Timur)
-      heading = (360 - event.alpha) % 360;
+  function extractHeading(e) {
+    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+      return e.webkitCompassHeading;
     }
-    if (heading === null) return;
-
-    // Kompensasi orientasi layar (portrait / landscape)
-    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    heading = (heading + screenAngle + 360) % 360;
-    rawHeading = heading;
-
-    // Circular Low-Pass Filter (menghilangkan jitter sensor tanpa glitch 0/360)
-    const rad = (heading * Math.PI) / 180;
-    const alphaFilter = 0.14; // Semakin kecil = semakin halus & stabil
-    if (!hasCompassInit) {
-      smoothSin = Math.sin(rad);
-      smoothCos = Math.cos(rad);
-      hasCompassInit = true;
-    } else {
-      smoothSin = smoothSin * (1 - alphaFilter) + Math.sin(rad) * alphaFilter;
-      smoothCos = smoothCos * (1 - alphaFilter) + Math.cos(rad) * alphaFilter;
+    if (e.alpha !== null && !isNaN(e.alpha)) {
+      return (360 - e.alpha) % 360;
     }
-  }
-
-  window.addEventListener("deviceorientationabsolute", handleOrientation, true);
-  window.addEventListener("deviceorientation", handleOrientation, true);
-
-  // Dapatkan koordinat target paling akurat (waypoint tikungan terdekat atau tujuan akhir)
-  function getActiveNavigationTarget() {
-    try {
-      if (typeof activeRouteCoords !== "undefined" && Array.isArray(activeRouteCoords) && activeRouteCoords.length > 1) {
-        // Ambil titik rute berikutnya (sekitar 40-100m di depan) agar panah menunjuk jalan yang benar
-        const nextIdx = Math.min(2, activeRouteCoords.length - 1);
-        const pt = activeRouteCoords[nextIdx];
-        if (Array.isArray(pt) && pt.length >= 2) {
-          return { lat: pt[0], lng: pt[1], isWaypoint: nextIdx < activeRouteCoords.length - 1 };
-        }
-      }
-      if (typeof targetLat !== "undefined" && typeof targetLng !== "undefined" && targetLat && targetLng) {
-        return { lat: targetLat, lng: targetLng, isWaypoint: false };
-      }
-    } catch (e) {}
     return null;
   }
+
+  // Prioritaskan deviceorientationabsolute di Android agar tidak bentrok dengan relatif
+  window.addEventListener("deviceorientationabsolute", (e) => {
+    const h = extractHeading(e);
+    if (h === null) return;
+    hasAbsoluteSensor = true;
+    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    targetHeadingDeg = (h + screenAngle + 360) % 360;
+  }, true);
+
+  window.addEventListener("deviceorientation", (e) => {
+    if (hasAbsoluteSensor && e.absolute !== true) return; // Abaikan sensor relatif jika absolut aktif
+    const h = extractHeading(e);
+    if (h === null) return;
+    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    targetHeadingDeg = (h + screenAngle + 360) % 360;
+  }, true);
 
   function computeBearing(lat1, lon1, lat2, lon2) {
     const toRad = (d) => (d * Math.PI) / 180;
@@ -1668,59 +1648,96 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     return (toDeg(Math.atan2(y, x)) + 360) % 360;
   }
 
-  // Loop animasi 60fps untuk menggerakkan Segitiga Merah Nabla dengan mulus
-  function renderSmoothARTriangle() {
-    const marker = document.getElementById("ar-target-marker") || document.querySelector(".ar-marker");
-    const container = document.getElementById("ar-view-container") || (marker && marker.parentElement);
+  function findARMarker() {
+    return (
+      document.getElementById("ar-target-marker") ||
+      document.querySelector(".ar-marker") ||
+      Array.from(document.querySelectorAll("div")).find(
+        (el) => el.textContent && el.textContent.includes("Tujuan Utama") && el.offsetWidth > 40 && el.offsetWidth < 320
+      )
+    );
+  }
 
-    if (marker && container && hasCompassInit) {
-      const filteredHeading = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
-      const slider = document.getElementById("sim-heading-slider") || document.querySelector('input[type="range"]');
+  function animateGPU(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
 
-      // Gunakan kompas fisik jika tombol Kompas Aktif, atau slider jika mode simulasi
-      const isCompassActive = document.body.innerText.includes("Aktif");
-      const activeCamHeading = isCompassActive ? filteredHeading : (slider ? parseFloat(slider.value) : filteredHeading);
+    const marker = findARMarker();
+    const container = marker ? marker.parentElement : null;
 
+    if (marker && container) {
+      // Kunci anchor di tengah (50%) dan matikan CSS transition agar 100% dikendalikan GPU
+      marker.style.transition = "none";
+      marker.style.left = "50%";
+      marker.style.right = "auto";
+      marker.style.willChange = "transform";
+
+      // Adaptive Circular Filter (sangat halus saat diam, cepat mengikuti saat diputar)
+      if (targetHeadingDeg !== null) {
+        const rad = (targetHeadingDeg * Math.PI) / 180;
+        if (!initialized) {
+          smoothSin = Math.sin(rad);
+          smoothCos = Math.cos(rad);
+          initialized = true;
+        } else {
+          const prevDeg = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
+          const deltaSpeed = Math.abs(shortestAngleDiff(targetHeadingDeg, prevDeg));
+          // Adaptive alpha: 0.06 saat tangan diam (anti-getar), naik hingga 0.25 saat diputar cepat
+          const adaptiveAlpha = Math.min(0.26, Math.max(0.06, 0.05 + deltaSpeed * 0.007));
+          smoothSin += (Math.sin(rad) - smoothSin) * adaptiveAlpha;
+          smoothCos += (Math.cos(rad) - smoothCos) * adaptiveAlpha;
+        }
+      }
+
+      const filteredCamDeg = initialized
+        ? ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360
+        : null;
+
+      const slider = document.querySelector('input[type="range"]');
+      const isCompassOn = document.body.innerText.includes("Aktif");
+      const activeCamDeg = (isCompassOn && filteredCamDeg !== null)
+        ? filteredCamDeg
+        : (slider ? parseFloat(slider.value) : (filteredCamDeg || 0));
+
+      // Perbarui angka "Cam XXX°" di HUD atas agar sinkron dengan gerakan halus
+      const hudInfo = Array.from(document.querySelectorAll("div, span")).find(
+        (el) => el.children.length === 0 && /Arahs+[0-9.]+°s*|s*Cams+[0-9.]+°/.test(el.textContent)
+      );
+      if (hudInfo && isCompassOn && filteredCamDeg !== null) {
+        hudInfo.textContent = hudInfo.textContent.replace(/Cams+[0-9.]+°/, `Cam ${Math.round(filteredCamDeg)}°`);
+      }
+
+      // Hitung bearing tujuan
       let targetBearing = null;
-      const navTarget = getActiveNavigationTarget();
-      if (navTarget && typeof currentLat !== "undefined" && typeof currentLng !== "undefined" && currentLat && currentLng) {
-        targetBearing = computeBearing(currentLat, currentLng, navTarget.lat, navTarget.lng);
+      if (typeof targetLat !== "undefined" && typeof targetLng !== "undefined" && targetLat && targetLng &&
+          typeof currentLat !== "undefined" && typeof currentLng !== "undefined" && currentLat && currentLng) {
+        targetBearing = computeBearing(currentLat, currentLng, targetLat, targetLng);
       } else {
-        // Fallback baca dari HUD derajat "Arah XXX°"
-        const hudMatch = document.body.innerText.match(/Arah\s+([0-9.]+)°/);
-        if (hudMatch) targetBearing = parseFloat(hudMatch[1]);
+        const m = document.body.innerText.match(/Arahs+([0-9.]+)°/);
+        if (m) targetBearing = parseFloat(m[1]);
       }
 
       if (targetBearing !== null && !isNaN(targetBearing)) {
-        const rawDiff = shortestAngleDiff(targetBearing, activeCamHeading);
-        // Interpolasi frame-by-frame (lerp) agar pergerakan horizontal sangat licin
-        currentVisualDiff += (rawDiff - currentVisualDiff) * 0.18;
-
-        const FOV = 68; // Sudut pandang kamera HP standar (~68 derajat)
+        const angleDiff = shortestAngleDiff(targetBearing, activeCamDeg);
+        const FOV = 66;
         const halfFOV = FOV / 2;
-        const clamped = Math.max(-halfFOV, Math.min(halfFOV, currentVisualDiff));
-        const pct = 50 + (clamped / halfFOV) * 42; // Rentang aman 8% - 92% lebar layar
+        const clampedDeg = Math.max(-halfFOV, Math.min(halfFOV, angleDiff));
 
-        marker.style.left = pct.toFixed(2) + "%";
+        const containerW = container.clientWidth || window.innerWidth;
+        const maxShiftPx = Math.max(60, (containerW / 2) - (marker.offsetWidth / 2) - 10);
+        const desiredOffsetPx = (clampedDeg / halfFOV) * maxShiftPx;
 
-        // Beri indikator arah jika tujuan berada di luar pandangan kamera (kiri/kanan ekstrem)
-        const badge = marker.querySelector("div, span") || marker;
-        if (Math.abs(currentVisualDiff) > halfFOV) {
-          const dirArrow = currentVisualDiff > 0 ? " ➔" : "⬅ ";
-          if (!badge.dataset.baseLabel) badge.dataset.baseLabel = badge.textContent.replace(/^[⬅➔\s]+|[⬅➔\s]+$/g, "");
-          badge.textContent = (currentVisualDiff < 0 ? dirArrow : "") + badge.dataset.baseLabel + (currentVisualDiff > 0 ? dirArrow : "");
-          marker.style.opacity = "0.88";
-        } else {
-          if (badge.dataset.baseLabel) {
-            badge.textContent = badge.dataset.baseLabel;
-            delete badge.dataset.baseLabel;
-          }
-          marker.style.opacity = "1";
-        }
+        // Frame-rate independent exponential damping (60Hz / 120Hz sama halusnya)
+        const damping = 1 - Math.exp(-12 * dt);
+        currentOffsetPx += (desiredOffsetPx - currentOffsetPx) * damping;
+
+        // Geser menggunakan GPU translate3d sub-pixel (tanpa layout reflow!)
+        marker.style.transform = `translate3d(calc(-50% + ${currentOffsetPx.toFixed(2)}px), 0, 0)`;
       }
     }
-    requestAnimationFrame(renderSmoothARTriangle);
+
+    requestAnimationFrame(animateGPU);
   }
 
-  requestAnimationFrame(renderSmoothARTriangle);
+  requestAnimationFrame(animateGPU);
 })();
