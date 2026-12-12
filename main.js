@@ -27,7 +27,13 @@ window.alert = function(msg) { showCourierPurpleToast(String(msg), false); };
 const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function");
 const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("nabla_fleet_sync") : null;
 
-let courierPos = { lat: -6.9932, lng: 110.4203 };
+let courierPos = (function() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
+    if (saved && typeof saved.lat === "number" && typeof saved.lng === "number") return saved;
+  } catch (e) {}
+  return { lat: -6.9932, lng: 110.4203 };
+})();
 let targetPos = null;
 let hasActiveTarget = true;
 let isDeliveryStarted = false;
@@ -1771,6 +1777,8 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
   }
 
   function applyLivePosition(lat, lng) {
+    try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
+    if (typeof courierPos !== "undefined" && courierPos) { courierPos.lat = lat; courierPos.lng = lng; }
     if (typeof currentLat !== "undefined") currentLat = lat;
     if (typeof currentLng !== "undefined") currentLng = lng;
 
@@ -1843,3 +1851,5 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     }
   }, 300);
 })();
+
+if (typeof cancelTarget === 'function') cancelTarget();
