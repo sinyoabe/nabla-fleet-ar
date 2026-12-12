@@ -621,26 +621,31 @@
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
   @keyframes nablaPulseUturn {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.12); }
+    0%, 100% { transform: translateX(-50%) scale(1); }
+    50% { transform: translateX(-50%) scale(1.08); }
   }
   #nabla-uturn-badge {
+    position: absolute;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 45;
     display: none;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    margin: 4px auto 0;
-    padding: 3px 9px;
+    gap: 5px;
+    padding: 4px 11px;
     border-radius: 999px;
-    background: rgba(245, 158, 11, 0.95);
+    background: rgba(245, 158, 11, 0.96);
     color: #1e1b4b;
-    font-size: 0.7rem;
+    font-size: 0.74rem;
     font-weight: 800;
     letter-spacing: 0.2px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
     border: 1.5px solid #fef3c7;
-    width: fit-content;
-    animation: nablaPulseUturn 1.1s infinite ease-in-out;
+    white-space: nowrap;
+    pointer-events: none;
+    animation: nablaPulseUturn 1s infinite ease-in-out;
   }
 </style>
 <script>
@@ -704,13 +709,13 @@
     }
   }, { passive: true });
 
-  function ensureUturnBadge(pin) {
+  function ensureUturnBadge(stage) {
     var badge = document.getElementById("nabla-uturn-badge");
-    if (!badge && pin) {
+    if (!badge && stage) {
       badge = document.createElement("div");
       badge.id = "nabla-uturn-badge";
-      badge.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span id="nabla-uturn-text">Putar Balik</span>';
-      pin.appendChild(badge);
+      badge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg><span id="nabla-uturn-text">Putar Balik</span>';
+      stage.appendChild(badge);
     }
     return badge;
   }
@@ -765,10 +770,10 @@
 
       pin.style.setProperty("transform", "translate3d(calc(-50% + " + smoothPx.toFixed(2) + "px), 0, 0)", "important");
 
-      // Tampilkan ikon kecil Putar Balik jika arah kamera berlawanan (> 115 derajat dari target)
-      var uturnBadge = ensureUturnBadge(pin);
+      // Ikon kecil Putar Balik muncul di tengah bawah layar AR jika arah salah (> 110 derajat)
+      var uturnBadge = ensureUturnBadge(stage);
       if (uturnBadge) {
-        if (Math.abs(diff) > 115) {
+        if (Math.abs(diff) > 110) {
           uturnBadge.style.display = "inline-flex";
           var txt = document.getElementById("nabla-uturn-text");
           if (txt) {
