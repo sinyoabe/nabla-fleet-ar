@@ -1597,87 +1597,78 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 
 
 
-// ============================================================================
-// NABLA ANTI-SPIKE GPU AR ENGINE (OUTLIER REJECTION + SLEW-RATE LIMITER)
-// ============================================================================
-(function initAntiSpikeNablaAR() {
-  let hasAbsoluteSensor = false;
-  let lastValidRawDeg = null;
-  let lastSensorTime = 0;
-  let spikeStrikeCount = 0;
 
+
+// ============================================================================
+// NABLA SMOOTH GPU AR ENGINE (NON-BLOCKING + SLEW-RATE LIMITER)
+// ============================================================================
+(function initCleanNablaAR() {
+  let hasAbsolute = false;
   let smoothSin = 0;
   let smoothCos = 1;
-  let initialized = false;
+  let hasSensorData = false;
   let currentOffsetPx = 0;
-  let lastFrameTime = performance.now();
+  let lastTime = performance.now();
 
   function shortestAngleDiff(targetDeg, currentDeg) {
     return ((targetDeg - currentDeg + 540) % 360) - 180;
   }
 
-  function extractHeading(e) {
-    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading) && e.webkitCompassHeading > 0) {
-      return e.webkitCompassHeading;
-    }
-    if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
-      // Abaikan paket glitch Android ketika alpha persis 0 dan beta/gamma juga 0 (sensor reset)
-      if (e.alpha === 0 && (!e.beta || e.beta === 0) && (!e.gamma || e.gamma === 0)) {
-        return null;
-      }
-      return (360 - e.alpha) % 360;
-    }
-    return null;
-  }
-
-  function processSensorReading(rawDeg) {
-    if (rawDeg === null || isNaN(rawDeg)) return;
-    const now = performance.now();
+  function feedHeading(rawDeg) {
+    if (typeof rawDeg !== "number" || isNaN(rawDeg)) return;
     const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     const deg = (rawDeg + screenAngle + 360) % 360;
-
-    if (lastValidRawDeg !== null) {
-      const jump = Math.abs(shortestAngleDiff(deg, lastValidRawDeg));
-      const elapsedMs = Math.max(1, now - lastSensorTime);
-
-      // OUTLIER SPIKE REJECTION:
-      // Jika sudut tiba-tiba melompat > 38 derajat dalam < 120ms, anggap glitch magnetik sesaat!
-      if (jump > 38 && elapsedMs < 120 && spikeStrikeCount < 4) {
-        spikeStrikeCount++;
-        return; // Tolak mentah-mentah paket korup agar segitiga tidak njebret ke kiri
-      }
-    }
-
-    spikeStrikeCount = 0;
-    lastValidRawDeg = deg;
-    lastSensorTime = now;
-
     const rad = (deg * Math.PI) / 180;
-    if (!initialized) {
+
+    if (!hasSensorData) {
       smoothSin = Math.sin(rad);
       smoothCos = Math.cos(rad);
-      initialized = true;
+      hasSensorData = true;
     } else {
-      // Filter lembut dengan batas kecepatan (anti-lonjakan)
-      const alpha = 0.11;
+      // Filter melingkar yang selalu mengikuti (tidak pernah mengunci/memblokir sensor)
+      const alpha = 0.14;
       smoothSin += (Math.sin(rad) - smoothSin) * alpha;
       smoothCos += (Math.cos(rad) - smoothCos) * alpha;
     }
   }
 
   window.addEventListener("deviceorientationabsolute", (e) => {
-    const h = extractHeading(e);
-    if (h === null) return;
-    hasAbsoluteSensor = true;
-    processSensorReading(h);
+    if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+      if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
+      hasAbsolute = true;
+      feedHeading((360 - e.alpha) % 360);
+    }
   }, true);
 
   window.addEventListener("deviceorientation", (e) => {
-    if (hasAbsoluteSensor && e.absolute !== true) return;
-    const h = extractHeading(e);
-    if (h === null) return;
-    processSensorReading(h);
+    if (hasAbsolute && e.absolute !== true) return;
+    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+      feedHeading(e.webkitCompassHeading);
+    } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+      if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
+      feedHeading((360 - e.alpha) % 360);
+    }
   }, true);
+
+  function getARMarkerElement() {
+    if ("btn-clear-input") {
+      const byId = document.getElementById("btn-clear-input");
+      if (byId) return byId;
+    }
+    // Cari elemen paling dalam yang memiliki teks "Tujuan Utama" lalu ambil wadah pin-nya
+    const leaf = Array.from(document.querySelectorAll("div, span")).find(
+      (el) => el.children.length === 0 && el.textContent && el.textContent.includes("Tujuan Utama")
+    );
+    if (!leaf) return null;
+    // Naik ke elemen berposisi absolute di dalam layar kamera AR
+    let node = leaf;
+    for (let i = 0; i < 4 && node && node.parentElement; i++) {
+      const style = window.getComputedStyle(node);
+      if (style.position === "absolute") return node;
+      node = node.parentElement;
+    }
+    return leaf.parentElement || leaf;
+  }
 
   function computeBearing(lat1, lon1, lat2, lon2) {
     const toRad = (d) => (d * Math.PI) / 180;
@@ -1689,50 +1680,44 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     return (toDeg(Math.atan2(y, x)) + 360) % 360;
   }
 
-  function findARMarker() {
-    return (
-      document.getElementById("ar-target-marker") ||
-      document.querySelector(".ar-marker") ||
-      Array.from(document.querySelectorAll("div")).find(
-        (el) => el.textContent && el.textContent.includes("Tujuan Utama") && el.offsetWidth > 40 && el.offsetWidth < 320
-      )
-    );
-  }
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
 
-  function renderLoop(now) {
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
-    lastFrameTime = now;
-
-    const marker = findARMarker();
+    const marker = getARMarkerElement();
     const container = marker ? marker.parentElement : null;
 
     if (marker && container) {
-      // Paksa posisi dasar selalu terkunci di 50% agar skrip lama tidak bisa menariknya ke kiri (left: 0%)
-      if (marker.style.left !== "50%") {
-        marker.style.transition = "none";
-        marker.style.left = "50%";
-        marker.style.right = "auto";
-        marker.style.marginLeft = "0px";
-        marker.style.willChange = "transform";
-      }
-
-      const filteredCamDeg = initialized
-        ? ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360
-        : null;
+      marker.style.transition = "none";
+      marker.style.left = "50%";
+      marker.style.right = "auto";
+      marker.style.marginLeft = "0px";
+      marker.style.willChange = "transform";
 
       const slider = document.querySelector('input[type="range"]');
-      const isCompassOn = document.body.innerText.includes("Aktif");
-      const activeCamDeg = (isCompassOn && filteredCamDeg !== null)
-        ? filteredCamDeg
-        : (slider ? parseFloat(slider.value) : (filteredCamDeg || 0));
+      const compassBtn = Array.from(document.querySelectorAll("button")).find(
+        (b) => b.textContent && (b.textContent.includes("Aktif") || b.textContent.includes("Kompas"))
+      );
+      const isCompassOn = compassBtn ? compassBtn.textContent.includes("Aktif") : false;
 
+      let camDeg = 0;
+      if (isCompassOn && hasSensorData) {
+        camDeg = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
+      } else if (slider) {
+        camDeg = parseFloat(slider.value) || 0;
+      } else if (hasSensorData) {
+        camDeg = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
+      }
+
+      // Sinkronkan angka Cam di HUD
       const hudInfo = Array.from(document.querySelectorAll("div, span")).find(
         (el) => el.children.length === 0 && /Arahs+[0-9.]+°s*|s*Cams+[0-9.]+°/.test(el.textContent)
       );
-      if (hudInfo && isCompassOn && filteredCamDeg !== null) {
-        hudInfo.textContent = hudInfo.textContent.replace(/Cams+[0-9.]+°/, `Cam ${Math.round(filteredCamDeg)}°`);
+      if (hudInfo && isCompassOn && hasSensorData) {
+        hudInfo.textContent = hudInfo.textContent.replace(/Cams+[0-9.]+°/, `Cam ${Math.round(camDeg)}°`);
       }
 
+      // Ambil sudut tujuan
       let targetBearing = null;
       if (typeof targetLat !== "undefined" && typeof targetLng !== "undefined" && targetLat && targetLng &&
           typeof currentLat !== "undefined" && typeof currentLng !== "undefined" && currentLat && currentLng) {
@@ -1743,31 +1728,29 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
       }
 
       if (targetBearing !== null && !isNaN(targetBearing)) {
-        const angleDiff = shortestAngleDiff(targetBearing, activeCamDeg);
-        const FOV = 66;
-        const halfFOV = FOV / 2;
-        const clampedDeg = Math.max(-halfFOV, Math.min(halfFOV, angleDiff));
+        const diff = shortestAngleDiff(targetBearing, camDeg);
+        const halfFOV = 34; // FOV 68 derajat
+        const clamped = Math.max(-halfFOV, Math.min(halfFOV, diff));
 
         const containerW = container.clientWidth || window.innerWidth;
-        const maxShiftPx = Math.max(60, (containerW / 2) - (marker.offsetWidth / 2) - 10);
-        const desiredOffsetPx = (clampedDeg / halfFOV) * maxShiftPx;
+        const maxShiftPx = Math.max(70, (containerW / 2) - 55);
+        const desiredPx = (clamped / halfFOV) * maxShiftPx;
 
-        // SLEW-RATE LIMITER + EXPONENTIAL DAMPING:
-        // Batasi perpindahan maksimum per frame agar tidak pernah njebret seketika
-        const damping = 1 - Math.exp(-10 * dt);
-        let stepPx = (desiredOffsetPx - currentOffsetPx) * damping;
-        const maxStepPerFrame = 650 * dt; // Maksimal 650px/detik
-        if (Math.abs(stepPx) > maxStepPerFrame) {
-          stepPx = Math.sign(stepPx) * maxStepPerFrame;
+        // Slew-rate limiter: selalu bergerak mengikuti, tapi maksimal 520px/detik (anti-njebret)
+        const damping = 1 - Math.exp(-11 * dt);
+        let deltaPx = (desiredPx - currentOffsetPx) * damping;
+        const maxStep = 520 * dt;
+        if (Math.abs(deltaPx) > maxStep) {
+          deltaPx = Math.sign(deltaPx) * maxStep;
         }
-        currentOffsetPx += stepPx;
+        currentOffsetPx += deltaPx;
 
         marker.style.transform = `translate3d(calc(-50% + ${currentOffsetPx.toFixed(2)}px), 0, 0)`;
       }
     }
 
-    requestAnimationFrame(renderLoop);
+    requestAnimationFrame(tick);
   }
 
-  requestAnimationFrame(renderLoop);
+  requestAnimationFrame(tick);
 })();
