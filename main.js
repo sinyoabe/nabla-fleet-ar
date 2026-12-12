@@ -1858,3 +1858,12 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 })();
 
 if (typeof cancelTarget === 'function') cancelTarget();
+
+setTimeout(function() {
+  if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
+    map.invalidateSize(true);
+    if (typeof courierPos !== "undefined" && courierPos) {
+      map.setView([courierPos.lat, courierPos.lng], 16);
+    }
+  }
+}, 250);
