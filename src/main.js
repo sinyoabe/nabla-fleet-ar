@@ -1815,7 +1815,7 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
         if (t.indexOf("Mentri Supeno") !== -1) {
           el.textContent = "";
         }
-        if (isStandby && /^2 mnt .*1.5 km$/.test(t)) {
+        if (isStandby && /^2 mnt .*-- km$/.test(t)) {
           el.textContent = "-- mnt • -- km";
         }
       }
