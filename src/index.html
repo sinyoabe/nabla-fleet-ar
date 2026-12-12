@@ -617,5 +617,127 @@
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="main.js"></script>
-  </body>
+  
+<!-- NABLA_LIVE_AR_DRIVER_START -->
+<script>
+(function() {
+  var hasAbs = false;
+  var sinSum = 0;
+  var cosSum = 1;
+  var sensorLive = false;
+  var smoothPx = 0;
+  var lastTs = performance.now();
+
+  function shortestDiff(target, current) {
+    return ((target - current + 540) % 360) - 180;
+  }
+
+  function pushDeg(raw) {
+    if (typeof raw !== "number" || isNaN(raw)) return;
+    var orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    var deg = (raw + orient + 360) % 360;
+    var rad = (deg * Math.PI) / 180;
+    if (!sensorLive) {
+      sinSum = Math.sin(rad);
+      cosSum = Math.cos(rad);
+      sensorLive = true;
+    } else {
+      var prev = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
+      var spd = Math.abs(shortestDiff(deg, prev));
+      var alpha = Math.min(0.24, Math.max(0.08, 0.07 + spd * 0.005));
+      sinSum += (Math.sin(rad) - sinSum) * alpha;
+      cosSum += (Math.cos(rad) - cosSum) * alpha;
+    }
+  }
+
+  function bindSensors() {
+    window.addEventListener("deviceorientationabsolute", function(e) {
+      if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
+        hasAbs = true;
+        pushDeg((360 - e.alpha) % 360);
+      }
+    }, true);
+
+    window.addEventListener("deviceorientation", function(e) {
+      if (hasAbs && e.absolute !== true) return;
+      if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+        pushDeg(e.webkitCompassHeading);
+      } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
+        pushDeg((360 - e.alpha) % 360);
+      }
+    }, true);
+  }
+
+  bindSensors();
+
+  document.addEventListener("click", function() {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+      DeviceOrientationEvent.requestPermission().then(function(res) {
+        if (res === "granted") bindSensors();
+      }).catch(function() {});
+    }
+  }, { passive: true });
+
+  function runAR(now) {
+    var dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+
+    var pin = document.getElementById("ar-marker");
+    var bearingEl = document.getElementById("bearing-val");
+    var headingEl = document.getElementById("heading-val");
+    var slider = document.querySelector('input[type="range"]');
+
+    if (pin && pin.parentElement) {
+      var stage = pin.parentElement;
+      pin.style.setProperty("transition", "none", "important");
+      pin.style.setProperty("left", "50%", "important");
+      pin.style.setProperty("right", "auto", "important");
+      pin.style.setProperty("margin-left", "0px", "important");
+      pin.style.willChange = "transform";
+
+      var camDeg = 0;
+      if (sensorLive) {
+        camDeg = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
+        if (headingEl) headingEl.textContent = Math.round(camDeg);
+        if (slider && document.activeElement !== slider) {
+          slider.value = Math.round(camDeg);
+        }
+      } else if (slider) {
+        camDeg = parseFloat(slider.value) || 0;
+        if (headingEl) headingEl.textContent = Math.round(camDeg);
+      } else if (headingEl) {
+        camDeg = parseFloat(headingEl.textContent) || 0;
+      }
+
+      var targetDeg = bearingEl ? parseFloat(bearingEl.textContent) : NaN;
+      if (isNaN(targetDeg)) targetDeg = 0;
+
+      var diff = shortestDiff(targetDeg, camDeg);
+      var halfFOV = 35;
+      var clamped = Math.max(-halfFOV, Math.min(halfFOV, diff));
+
+      var stageW = stage.clientWidth || window.innerWidth;
+      var maxPx = Math.max(90, (stageW / 2) - 55);
+      var goalPx = (clamped / halfFOV) * maxPx;
+
+      var factor = 1 - Math.exp(-14 * dt);
+      var move = (goalPx - smoothPx) * factor;
+      var cap = 620 * dt;
+      if (Math.abs(move) > cap) move = Math.sign(move) * cap;
+      smoothPx += move;
+
+      pin.style.setProperty("transform", "translate3d(calc(-50% + " + smoothPx.toFixed(2) + "px), 0, 0)", "important");
+    }
+
+    requestAnimationFrame(runAR);
+  }
+
+  requestAnimationFrame(runAR);
+})();
+</script>
+<!-- NABLA_LIVE_AR_DRIVER_END -->
+
+</body>
 </html>
