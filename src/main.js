@@ -422,7 +422,7 @@ function speakIndonesian(text, force = false) {
 const btnVoice = document.getElementById("btn-voice-toggle");
 btnVoice.addEventListener("click", () => {
   voiceEnabled = !voiceEnabled;
-  btnVoice.innerText = voiceEnabled ? "🔊 ON" : "🔇 OFF";
+  btnVoice.innerText = voiceEnabled ? "ON" : "OFF";
   if (voiceEnabled) speakIndonesian("Navigasi suara aktif.", true);
   else if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 });
@@ -455,12 +455,12 @@ function updateSendNowButtonUI() {
   }
   btn.style.display = "block";
   if (isDeliveryStarted) {
-    btn.innerText = "🚚 Sedang Dikirim • Ikuti Rute";
+    btn.innerText = "Sedang Dikirim • Ikuti Rute";
     btn.classList.add("running");
     if (pill) pill.innerText = "Dikirim";
     if (btnDone) btnDone.style.display = "block";
   } else {
-    btn.innerText = "🚀 Kirim Sekarang";
+    btn.innerText = "Kirim Sekarang";
     btn.classList.remove("running");
     if (pill) pill.innerText = "Siap";
     if (btnDone) btnDone.style.display = "none";
@@ -1299,7 +1299,7 @@ function startSimulation() {
   if (routeCoords.length < 2) return;
   if (!isDeliveryStarted) { isDeliveryStarted = true; updateSendNowButtonUI(); }
   if (simIndex >= routeCoords.length - 1) { simIndex = 0; courierPos = { lat: routeCoords[0][0], lng: routeCoords[0][1] }; }
-  btnSim.innerText = "⏸ Stop";
+  btnSim.innerText = "Stop";
   speakIndonesian("Simulasi perjalanan dimulai.", true);
 
   simInterval = setInterval(() => {
@@ -1319,7 +1319,7 @@ function startSimulation() {
 
 function stopSimulation() {
   if (simInterval) { clearInterval(simInterval); simInterval = null; }
-  btnSim.innerText = "▶ Sim";
+  btnSim.innerText = "Sim";
 }
 
 function formatIndonesianManeuver(step) {
@@ -1364,7 +1364,7 @@ async function fetchRoadRoute() {
 
       routeSteps = (legs[0] && legs[0].steps) ? legs[0].steps : [];
       if (routeSteps.length > 1) {
-        pill.innerText = `🧭 ${formatIndonesianManeuver(routeSteps[1])}`;
+        pill.innerText = `${formatIndonesianManeuver(routeSteps[1])}`;
         pill.style.display = "block";
       } else pill.style.display = "none";
     }
@@ -1485,7 +1485,7 @@ document.getElementById("btn-compass").addEventListener("click", () => {
       updateArrowPosition();
     }
   }, true);
-  document.getElementById("btn-compass").innerText = "🧭 Aktif";
+  document.getElementById("btn-compass").innerText = "Aktif";
 });
 
 if ("geolocation" in navigator) {
