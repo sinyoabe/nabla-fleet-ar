@@ -1734,12 +1734,32 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 
 
 // ============================================================================
-// NABLA REAL-TIME GPS AUTO-CENTER ON STARTUP
+// NABLA REAL-TIME GPS AUTO-CENTER & CLEAN STANDBY ON STARTUP
 // ============================================================================
-(function initLiveGpsNow() {
-  var initialSynced = false;
+(function initLiveGpsAndCleanStandby() {
+  var didStartupReset = false;
 
-  function enforceStandbyAndCenter(lat, lng) {
+  function triggerCleanStandbyIfDemo() {
+    if (didStartupReset) return;
+    var bodyText = document.body ? document.body.innerText : "";
+    var isDemoOrUnwantedInit =
+      bodyText.indexOf("Titik Peta") !== -1 ||
+      bodyText.indexOf("-6.99120") !== -1 ||
+      bodyText.indexOf("Mentri Supeno") !== -1 ||
+      bodyText.indexOf("Simpang Lima") !== -1;
+
+    if (isDemoOrUnwantedInit) {
+      var cancelBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+        return b.textContent && b.textContent.trim().indexOf("Batal") !== -1;
+      });
+      if (cancelBtn) {
+        didStartupReset = true;
+        cancelBtn.click();
+      }
+    }
+  }
+
+  function applyLivePosition(lat, lng) {
     if (typeof currentLat !== "undefined") currentLat = lat;
     if (typeof currentLng !== "undefined") currentLng = lng;
 
@@ -1752,27 +1772,26 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
       window.__nablaMapCentered = true;
     }
 
-    // Jika saat startup masih ada teks rute demo lama, picu logika reset bersih (seperti tombol Batal)
-    if (!initialSynced) {
-      initialSynced = true;
-      var bodyText = document.body ? document.body.innerText : "";
-      if (bodyText.indexOf("Simpang Lima") !== -1 || bodyText.indexOf("Mentri Supeno") !== -1) {
-        var cancelBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
-          return b.textContent && b.textContent.trim().indexOf("Batal") !== -1;
-        });
-        if (cancelBtn) cancelBtn.click();
-      }
-    }
+    triggerCleanStandbyIfDemo();
+  }
+
+  // Jalankan reset demo segera setelah DOM siap (tanpa menunggu GPS)
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() {
+      setTimeout(triggerCleanStandbyIfDemo, 120);
+    });
+  } else {
+    setTimeout(triggerCleanStandbyIfDemo, 120);
   }
 
   if ("geolocation" in navigator) {
     navigator.geolocation.getCurrentPosition(
-      function(pos) { enforceStandbyAndCenter(pos.coords.latitude, pos.coords.longitude); },
-      function() {},
+      function(pos) { applyLivePosition(pos.coords.latitude, pos.coords.longitude); },
+      function() { triggerCleanStandbyIfDemo(); },
       { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
     );
     navigator.geolocation.watchPosition(
-      function(pos) { enforceStandbyAndCenter(pos.coords.latitude, pos.coords.longitude); },
+      function(pos) { applyLivePosition(pos.coords.latitude, pos.coords.longitude); },
       function() {},
       { enableHighAccuracy: true, maximumAge: 2000 }
     );
