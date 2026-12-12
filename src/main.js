@@ -1595,12 +1595,17 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 
 
 
+
+
 // ============================================================================
-// NABLA ULTRA-SMOOTH GPU AR ENGINE (SINGLE COMPASS SOURCE + ONE-EURO FILTER)
+// NABLA ANTI-SPIKE GPU AR ENGINE (OUTLIER REJECTION + SLEW-RATE LIMITER)
 // ============================================================================
-(function initUltraSmoothNablaAR() {
+(function initAntiSpikeNablaAR() {
   let hasAbsoluteSensor = false;
-  let targetHeadingDeg = null;
+  let lastValidRawDeg = null;
+  let lastSensorTime = 0;
+  let spikeStrikeCount = 0;
+
   let smoothSin = 0;
   let smoothCos = 1;
   let initialized = false;
@@ -1612,30 +1617,66 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
   }
 
   function extractHeading(e) {
-    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading) && e.webkitCompassHeading > 0) {
       return e.webkitCompassHeading;
     }
-    if (e.alpha !== null && !isNaN(e.alpha)) {
+    if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+      // Abaikan paket glitch Android ketika alpha persis 0 dan beta/gamma juga 0 (sensor reset)
+      if (e.alpha === 0 && (!e.beta || e.beta === 0) && (!e.gamma || e.gamma === 0)) {
+        return null;
+      }
       return (360 - e.alpha) % 360;
     }
     return null;
   }
 
-  // Prioritaskan deviceorientationabsolute di Android agar tidak bentrok dengan relatif
+  function processSensorReading(rawDeg) {
+    if (rawDeg === null || isNaN(rawDeg)) return;
+    const now = performance.now();
+    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    const deg = (rawDeg + screenAngle + 360) % 360;
+
+    if (lastValidRawDeg !== null) {
+      const jump = Math.abs(shortestAngleDiff(deg, lastValidRawDeg));
+      const elapsedMs = Math.max(1, now - lastSensorTime);
+
+      // OUTLIER SPIKE REJECTION:
+      // Jika sudut tiba-tiba melompat > 38 derajat dalam < 120ms, anggap glitch magnetik sesaat!
+      if (jump > 38 && elapsedMs < 120 && spikeStrikeCount < 4) {
+        spikeStrikeCount++;
+        return; // Tolak mentah-mentah paket korup agar segitiga tidak njebret ke kiri
+      }
+    }
+
+    spikeStrikeCount = 0;
+    lastValidRawDeg = deg;
+    lastSensorTime = now;
+
+    const rad = (deg * Math.PI) / 180;
+    if (!initialized) {
+      smoothSin = Math.sin(rad);
+      smoothCos = Math.cos(rad);
+      initialized = true;
+    } else {
+      // Filter lembut dengan batas kecepatan (anti-lonjakan)
+      const alpha = 0.11;
+      smoothSin += (Math.sin(rad) - smoothSin) * alpha;
+      smoothCos += (Math.cos(rad) - smoothCos) * alpha;
+    }
+  }
+
   window.addEventListener("deviceorientationabsolute", (e) => {
     const h = extractHeading(e);
     if (h === null) return;
     hasAbsoluteSensor = true;
-    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    targetHeadingDeg = (h + screenAngle + 360) % 360;
+    processSensorReading(h);
   }, true);
 
   window.addEventListener("deviceorientation", (e) => {
-    if (hasAbsoluteSensor && e.absolute !== true) return; // Abaikan sensor relatif jika absolut aktif
+    if (hasAbsoluteSensor && e.absolute !== true) return;
     const h = extractHeading(e);
     if (h === null) return;
-    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    targetHeadingDeg = (h + screenAngle + 360) % 360;
+    processSensorReading(h);
   }, true);
 
   function computeBearing(lat1, lon1, lat2, lon2) {
@@ -1658,7 +1699,7 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     );
   }
 
-  function animateGPU(now) {
+  function renderLoop(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
     lastFrameTime = now;
 
@@ -1666,27 +1707,13 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     const container = marker ? marker.parentElement : null;
 
     if (marker && container) {
-      // Kunci anchor di tengah (50%) dan matikan CSS transition agar 100% dikendalikan GPU
-      marker.style.transition = "none";
-      marker.style.left = "50%";
-      marker.style.right = "auto";
-      marker.style.willChange = "transform";
-
-      // Adaptive Circular Filter (sangat halus saat diam, cepat mengikuti saat diputar)
-      if (targetHeadingDeg !== null) {
-        const rad = (targetHeadingDeg * Math.PI) / 180;
-        if (!initialized) {
-          smoothSin = Math.sin(rad);
-          smoothCos = Math.cos(rad);
-          initialized = true;
-        } else {
-          const prevDeg = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
-          const deltaSpeed = Math.abs(shortestAngleDiff(targetHeadingDeg, prevDeg));
-          // Adaptive alpha: 0.06 saat tangan diam (anti-getar), naik hingga 0.25 saat diputar cepat
-          const adaptiveAlpha = Math.min(0.26, Math.max(0.06, 0.05 + deltaSpeed * 0.007));
-          smoothSin += (Math.sin(rad) - smoothSin) * adaptiveAlpha;
-          smoothCos += (Math.cos(rad) - smoothCos) * adaptiveAlpha;
-        }
+      // Paksa posisi dasar selalu terkunci di 50% agar skrip lama tidak bisa menariknya ke kiri (left: 0%)
+      if (marker.style.left !== "50%") {
+        marker.style.transition = "none";
+        marker.style.left = "50%";
+        marker.style.right = "auto";
+        marker.style.marginLeft = "0px";
+        marker.style.willChange = "transform";
       }
 
       const filteredCamDeg = initialized
@@ -1699,7 +1726,6 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
         ? filteredCamDeg
         : (slider ? parseFloat(slider.value) : (filteredCamDeg || 0));
 
-      // Perbarui angka "Cam XXX°" di HUD atas agar sinkron dengan gerakan halus
       const hudInfo = Array.from(document.querySelectorAll("div, span")).find(
         (el) => el.children.length === 0 && /Arahs+[0-9.]+°s*|s*Cams+[0-9.]+°/.test(el.textContent)
       );
@@ -1707,7 +1733,6 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
         hudInfo.textContent = hudInfo.textContent.replace(/Cams+[0-9.]+°/, `Cam ${Math.round(filteredCamDeg)}°`);
       }
 
-      // Hitung bearing tujuan
       let targetBearing = null;
       if (typeof targetLat !== "undefined" && typeof targetLng !== "undefined" && targetLat && targetLng &&
           typeof currentLat !== "undefined" && typeof currentLng !== "undefined" && currentLat && currentLng) {
@@ -1727,17 +1752,22 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
         const maxShiftPx = Math.max(60, (containerW / 2) - (marker.offsetWidth / 2) - 10);
         const desiredOffsetPx = (clampedDeg / halfFOV) * maxShiftPx;
 
-        // Frame-rate independent exponential damping (60Hz / 120Hz sama halusnya)
-        const damping = 1 - Math.exp(-12 * dt);
-        currentOffsetPx += (desiredOffsetPx - currentOffsetPx) * damping;
+        // SLEW-RATE LIMITER + EXPONENTIAL DAMPING:
+        // Batasi perpindahan maksimum per frame agar tidak pernah njebret seketika
+        const damping = 1 - Math.exp(-10 * dt);
+        let stepPx = (desiredOffsetPx - currentOffsetPx) * damping;
+        const maxStepPerFrame = 650 * dt; // Maksimal 650px/detik
+        if (Math.abs(stepPx) > maxStepPerFrame) {
+          stepPx = Math.sign(stepPx) * maxStepPerFrame;
+        }
+        currentOffsetPx += stepPx;
 
-        // Geser menggunakan GPU translate3d sub-pixel (tanpa layout reflow!)
         marker.style.transform = `translate3d(calc(-50% + ${currentOffsetPx.toFixed(2)}px), 0, 0)`;
       }
     }
 
-    requestAnimationFrame(animateGPU);
+    requestAnimationFrame(renderLoop);
   }
 
-  requestAnimationFrame(animateGPU);
+  requestAnimationFrame(renderLoop);
 })();
