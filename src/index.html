@@ -515,9 +515,9 @@
           <div class="dest-row">
             <div style="flex:1; overflow:hidden;">
               <div class="dest-title" id="target-address-text">Memuat lokasi tujuan...</div>
-              <div class="dest-sub" id="status-text">Siap Dikirim • Tekan Kirim Sekarang</div>
+              <div class="dest-sub" id="status-text">Standby • Pilih Tujuan</div>
             </div>
-            <span style="font-size:0.68rem; font-weight:800; background:var(--primary-soft); color:var(--primary); padding:3px 8px; border-radius:99px;" id="task-pill-status">Siap</span>
+            <span style="font-size:0.68rem; font-weight:800; background:var(--primary-soft); color:var(--primary); padding:3px 8px; border-radius:99px;" id="task-pill-status">Standby</span>
           </div>
 
           <button class="btn-send-main" id="btn-header-send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> <span>Kirim Sekarang</span></button>
@@ -662,7 +662,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797115145075"></script>
+    <script src="main.js?v=1797117282042"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -866,7 +866,7 @@
       }
     }
 
-    // B. Saat Standby: bersihkan HUD ETA ("2 mnt (...) • 1.5 km") & sembunyikan pita instruksi ungu ("Belok kanan...")
+    // B. Saat Standby: bersihkan HUD ETA ("-- mnt • -- km") & sembunyikan pita instruksi ungu ("Belok kanan...")
     if (isStandby) {
       var elems = document.querySelectorAll("div, p, span, strong, b");
       for (var j = 0; j < elems.length; j++) {
