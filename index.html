@@ -490,7 +490,7 @@
 
           </div>
 
-          <div id="ar-marker">
+          <div id="ar-marker" style="display:none !important;">
             <div class="target-label" id="marker-dist">Tujuan Utama (-- m)</div>
             <div class="red-arrow"></div>
           </div>
@@ -662,7 +662,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797117451138"></script>
+    <script src="main.js?v=1797117604959"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -867,6 +867,10 @@
     }
 
     // B. Saat Standby: bersihkan HUD ETA ("-- mnt • -- km") & sembunyikan pita instruksi ungu ("Belok kanan...")
+    var arMarker = document.getElementById("ar-marker");
+    if (arMarker) {
+      arMarker.style.setProperty("display", isStandby ? "none" : "flex", "important");
+    }
     if (isStandby) {
       var elems = document.querySelectorAll("div, p, span, strong, b");
       for (var j = 0; j < elems.length; j++) {
