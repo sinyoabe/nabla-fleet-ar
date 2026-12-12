@@ -794,8 +794,9 @@
         camDeg = parseFloat(headingEl.textContent) || 0;
       }
 
-      var targetDeg = bearingEl ? parseFloat(bearingEl.textContent) : NaN;
-      if (isNaN(targetDeg)) targetDeg = 0;
+      var rawBearing = bearingEl ? parseFloat(bearingEl.textContent) : NaN;
+      var hasActiveTarget = !isNaN(rawBearing);
+      var targetDeg = hasActiveTarget ? rawBearing : 0;
 
       var diff = shortestDiff(targetDeg, camDeg);
       var halfFOV = 35;
@@ -816,7 +817,7 @@
       // Ikon kecil Putar Balik muncul di tengah bawah layar AR jika arah salah (> 110 derajat)
       var uturnBadge = ensureUturnBadge(stage);
       if (uturnBadge) {
-        if (Math.abs(diff) > 110) {
+        if (hasActiveTarget && Math.abs(diff) > 110) {
           uturnBadge.style.display = "inline-flex";
           var txt = document.getElementById("nabla-uturn-text");
           if (txt) {
