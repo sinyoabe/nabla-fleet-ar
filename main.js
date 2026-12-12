@@ -17,7 +17,7 @@ const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core && typeof wind
 const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("nabla_fleet_sync") : null;
 
 let courierPos = { lat: -6.9932, lng: 110.4203 };
-let targetPos = { lat: -6.9912, lng: 110.4225 };
+let targetPos = null;
 let hasActiveTarget = true;
 let isDeliveryStarted = false;
 let isCourierOnline = true;
