@@ -10,7 +10,9 @@
   html.is-standby [id*="ar-target"],
   body.is-standby [id*="ar-target"],
   html.is-standby [class*="ar-target"],
-  body.is-standby [class*="ar-target"] {
+  body.is-standby [class*="ar-target"],
+  html.is-standby #send-now-btn,
+  body.is-standby #send-now-btn {
     display: none !important;
     opacity: 0 !important;
     visibility: hidden !important;
@@ -691,7 +693,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797118102078"></script>
+    <script src="main.js?v=1797118303098"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -902,7 +904,15 @@
     if (arMarker) {
       arMarker.style.setProperty("display", isStandby ? "none" : "flex", "important");
     }
+    var btns = document.querySelectorAll("button");
+    for (var k = 0; k < btns.length; k++) {
+      if ((btns[k].textContent || "").trim().indexOf("Kirim Sekarang") !== -1) {
+        btns[k].style.display = isStandby ? "none" : "";
+      }
+    }
     if (isStandby) {
+      var badge = document.getElementById("status-badge");
+      if (badge && badge.textContent.trim() === "Siap") badge.textContent = "Standby";
       var elems = document.querySelectorAll("div, p, span, strong, b");
       for (var j = 0; j < elems.length; j++) {
         var el = elems[j];
