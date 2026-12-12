@@ -1,3 +1,14 @@
+(function() {
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      var v = localStorage.getItem(k) || "";
+      if (/Simpang|Pleburan|Mentri|Supeno|6\.9912/i.test(v)) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch (e) {}
+})();
 
 function showCourierPurpleToast(msg, isWarn = false) {
   const box = document.getElementById("nabla-courier-toast");
@@ -1463,7 +1474,7 @@ function updateNavigation() {
   const labelPrefix = activeIdx !== -1 ? (deliveryQueue.length === 1 ? "Tujuan Utama" : `#${activeIdx + 1} Tujuan`) : "Tujuan Utama";
   document.getElementById("marker-dist").innerText = `${labelPrefix} (${displayDist})`;
   document.getElementById("bearing-val").innerText = `${res.bearing_degrees}`;
-  document.getElementById("status-text").innerText = isDeliveryStarted ? res.status : "Siap Dikirim • Tekan Kirim Sekarang";
+  document.getElementById("status-text").innerText = isDeliveryStarted ? res.status : "";
 
   checkVoiceGuidance(res.distance_meters);
   updateArrowPosition();
