@@ -692,7 +692,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797118597834"></script>
+    <script src="main.js?v=1797118848444"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -955,5 +955,42 @@
 </script>
 <!-- NABLA_STANDBY_GUARDIAN_END -->
 
+<!-- NABLA_DIRECT_STANDBY_START -->
+<script>
+(function() {
+  var orderSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>';
+  function lockStandbyState() {
+    var bodyTxt = document.body ? document.body.innerText : "";
+    var isStandby = bodyTxt.indexOf("Belum ada tujuan dipilih") !== -1 || bodyTxt.indexOf("Standby • Pilih Tujuan") !== -1;
+
+    // 1. Ganti ikon emoji tombol Order menjadi SVG minimalis
+    var btns = document.querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      var t = (b.textContent || "").trim();
+      if (t.indexOf("Order") !== -1 && t.length < 15 && !b.querySelector("svg")) {
+        b.innerHTML = orderSvg + "<span>Order</span>";
+      }
+      // 2. Sembunyikan tombol Kirim Sekarang saat Standby
+      if (t.indexOf("Kirim Sekarang") !== -1) {
+        b.style.setProperty("display", isStandby ? "none" : "flex", "important");
+      }
+    }
+
+    // 3. Ubah lencana "Siap" menjadi "Standby" saat belum ada tujuan
+    if (isStandby) {
+      var tags = document.querySelectorAll("span, div, button");
+      for (var j = 0; j < tags.length; j++) {
+        if (tags[j].children.length === 0 && tags[j].textContent.trim() === "Siap") {
+          tags[j].textContent = "Standby";
+        }
+      }
+    }
+  }
+  lockStandbyState();
+  setInterval(lockStandbyState, 200);
+})();
+</script>
+<!-- NABLA_DIRECT_STANDBY_END -->
 </body>
 </html>
