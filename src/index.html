@@ -2,6 +2,20 @@
 <html lang="id">
   <head>
 
+<script id="nabla-clear-demo-storage">
+(function() {
+  try {
+    for (var i = localStorage.length - 1; i >= 0; i--) {
+      var k = localStorage.key(i);
+      var v = localStorage.getItem(k) || "";
+      if (v.indexOf("Simpang Lima") !== -1 || v.indexOf("Mentri Supeno") !== -1) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch (e) {}
+})();
+</script>
+
 <script id="nabla-cache-buster">
 (function() {
   if ("serviceWorker" in navigator) {
