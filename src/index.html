@@ -480,8 +480,7 @@
           <input type="text" id="address-input" autocomplete="off" placeholder="Cari tujuan pengiriman..." />
           <button id="btn-clear-input"></button>
         </div>
-        <button class="btn-go" id="btn-search">Cari</button>
-        <button class="chip-btn" id="btn-sim-offer" title="Cek Tawaran Order">📩 Order</button>
+        <button class="btn-go" id="btn-search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><span>Order</span></button>
         <div id="suggestions-box"></div>
       </div>
 
@@ -493,7 +492,7 @@
         </div>
         <div id="incoming-offer-detail" style="font-size:0.75rem; line-height:1.35;"></div>
         <div style="display:flex; gap:6px;">
-          <button class="btn-send-main" id="btn-accept-offer" style="padding:7px; font-size:0.76rem;"> Terima Order</button>
+          <button class="btn-send-main" id="btn-accept-offer" style="padding:7px; font-size:0.76rem;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><span>Order</span></button>
           <button class="chip-btn" id="btn-decline-offer" style="padding:7px 12px;">Lewati</button>
         </div>
       </div>
@@ -693,7 +692,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797118303098"></script>
+    <script src="main.js?v=1797118597834"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -906,13 +905,21 @@
     }
     var btns = document.querySelectorAll("button");
     for (var k = 0; k < btns.length; k++) {
-      if ((btns[k].textContent || "").trim().indexOf("Kirim Sekarang") !== -1) {
-        btns[k].style.display = isStandby ? "none" : "";
+      var bt = (btns[k].textContent || "").trim();
+      if (bt.indexOf("Kirim Sekarang") !== -1) {
+        btns[k].style.setProperty("display", isStandby ? "none" : "flex", "important");
+      }
+      if (bt === "Order" && !btns[k].querySelector("svg")) {
+        btns[k].innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg><span>Order</span>';
       }
     }
     if (isStandby) {
-      var badge = document.getElementById("status-badge");
-      if (badge && badge.textContent.trim() === "Siap") badge.textContent = "Standby";
+      var pills = document.querySelectorAll("span, div, button");
+      for (var p = 0; p < pills.length; p++) {
+        if (pills[p].children.length === 0 && pills[p].textContent.trim() === "Siap") {
+          pills[p].textContent = "Standby";
+        }
+      }
       var elems = document.querySelectorAll("div, p, span, strong, b");
       for (var j = 0; j < elems.length; j++) {
         var el = elems[j];
