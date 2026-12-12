@@ -412,7 +412,7 @@ document.getElementById("btn-mode-ar").addEventListener("click", () => setViewpo
 document.getElementById("btn-mode-map").addEventListener("click", () => setViewportMode("map"));
 
 function getStopDisplayTag(index, totalCount) {
-  return totalCount === 1 ? "Tujuan Utama" : `Tujuan #${index + 1}`;
+  return totalCount === 1 ? "" : `Tujuan #${index + 1}`;
 }
 function getStopVoiceLabel(index, totalCount) {
   return totalCount === 1 ? "tujuan utama" : `tujuan ke ${index + 1}`;
@@ -485,7 +485,7 @@ function startDeliveryNow() {
   updateSendNowButtonUI();
 
   const rawLabel = document.getElementById("target-address-text").innerText;
-  const shortTitle = rawLabel.split(",")[0].trim().replace(/^Tujuan Utama:\s*/i, "").replace(/^#\d+\s+/, "");
+  const shortTitle = rawLabel.split(",")[0].trim().replace(/^:\s*/i, "").replace(/^#\d+\s+/, "");
   const voicePrefix = deliveryQueue.length <= 1 ? "tujuan utama, " : "";
 
   updateNavigation();
@@ -612,7 +612,7 @@ function startHandoverProcessAtCurrentPoint(stopObj, stopNumber) {
   handoverStartTimestamp = Date.now();
   if (handoverTimerInterval) clearInterval(handoverTimerInterval);
 
-  const labelNum = stopNumber ? (deliveryQueue.length === 1 ? "Tujuan Utama" : `Tujuan #${stopNumber}`) : "Tujuan Utama";
+  const labelNum = stopNumber ? (deliveryQueue.length === 1 ? "" : `Tujuan #${stopNumber}`) : "";
   const placeName = stopObj ? stopObj.title : document.getElementById("target-address-text").innerText;
   const placeSub = stopObj ? (stopObj.subtitle || "Titik Pengiriman") : "Lokasi Peta";
 
@@ -683,7 +683,7 @@ function renderHistoryDrawer() {
         <b style="color:#059669;"> Sesi #${deliveryHistory.length - i} • ${rec.date}</b>
         <span style="color:#64748b; font-size:0.67rem;">${rec.finishedAt}</span>
       </div>
-      ${rec.stops.map((s, idx) => `<div style="font-size:0.71rem; color:#334155;">• ${rec.stops.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`} <b>${s.title}</b> </div>`).join("")}
+      ${rec.stops.map((s, idx) => `<div style="font-size:0.71rem; color:#334155;">• ${rec.stops.length === 1 ? ":" : `#${idx + 1}`} <b>${s.title}</b> </div>`).join("")}
     </div>
   `).join("");
 }
@@ -694,7 +694,7 @@ function openAllDoneSummaryModal() {
   if (!modal || !summaryEl) return;
   const nowStr = formatTimeWIB();
   const listHtml = deliveryQueue.map((s, idx) =>
-    `<div>✅ <b>${deliveryQueue.length === 1 ? "Tujuan Utama" : `Tujuan #${idx + 1}`}:</b> ${s.title}</div>`
+    `<div>✅ <b>${deliveryQueue.length === 1 ? "" : `Tujuan #${idx + 1}`}:</b> ${s.title}</div>`
   ).join("");
   summaryEl.innerHTML = `<div style="color:#6d28d9; font-weight:800; margin-bottom:4px;">Selesai pukul ${nowStr} WIB</div>${listHtml}`;
   modal.style.display = "flex";
@@ -811,7 +811,7 @@ function syncActiveStopWithQueue(triggerNavigate = true) {
     renderQueueUI();
     if (triggerNavigate && changed) {
       const idx = deliveryQueue.findIndex(s => s.id === nextPending.id);
-      const prefixTag = deliveryQueue.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`;
+      const prefixTag = deliveryQueue.length === 1 ? ":" : `#${idx + 1}`;
       selectPlace({ title: `${prefixTag} ${nextPending.title}`, subtitle: nextPending.subtitle, lat: nextPending.lat, lng: nextPending.lng }, false);
     } else if (triggerNavigate) fetchRoadRoute();
   } else {
@@ -822,7 +822,7 @@ function syncActiveStopWithQueue(triggerNavigate = true) {
 
 function addPlaceToQueue(place, navigateNow = false) {
   const id = Date.now().toString() + Math.random().toString(36).slice(2, 5);
-  const cleanTitle = place.title.replace(/^Tujuan Utama:\s*/i, "").replace(/^#\d+\s+/, "");
+  const cleanTitle = place.title.replace(/^:\s*/i, "").replace(/^#\d+\s+/, "");
   deliveryQueue.push({ id, title: cleanTitle, subtitle: place.subtitle || "", lat: place.lat, lng: place.lng, completed: false });
   saveDeliveryQueue();
 
@@ -830,7 +830,7 @@ function addPlaceToQueue(place, navigateNow = false) {
   if (navigateNow || pendingCount === 1) {
     activeStopId = id;
     const idx = deliveryQueue.findIndex(s => s.id === id);
-    const prefixTag = deliveryQueue.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`;
+    const prefixTag = deliveryQueue.length === 1 ? ":" : `#${idx + 1}`;
     selectPlace({ title: `${prefixTag} ${cleanTitle}`, subtitle: place.subtitle || "", lat: place.lat, lng: place.lng }, false);
     renderQueueUI();
   } else {
@@ -846,7 +846,7 @@ function startStopFromQueue(id) {
   activeStopId = id;
   isDeliveryStarted = true;
   updateSendNowButtonUI();
-  const prefixTag = deliveryQueue.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`;
+  const prefixTag = deliveryQueue.length === 1 ? ":" : `#${idx + 1}`;
   saveDeliveryQueue();
   selectPlace({ title: `${prefixTag} ${stop.title}`, subtitle: stop.subtitle, lat: stop.lat, lng: stop.lng }, true);
 }
@@ -1010,7 +1010,7 @@ function openEditLocationModal(stopId = null) {
     const idx = deliveryQueue.findIndex(s => s.id === stopId);
     if (idx === -1) return;
     const stop = deliveryQueue[idx];
-    document.getElementById("edit-modal-title").innerText = deliveryQueue.length === 1 ? " Ubah Tujuan Utama" : ` Ubah Tujuan #${idx + 1}`;
+    document.getElementById("edit-modal-title").innerText = deliveryQueue.length === 1 ? " Ubah " : ` Ubah Tujuan #${idx + 1}`;
     editTitleInput.value = stop.title;
     editSubtitleInput.value = stop.subtitle || "";
     editingDraftLat = stop.lat; editingDraftLng = stop.lng;
@@ -1018,8 +1018,8 @@ function openEditLocationModal(stopId = null) {
     if (!hasActiveTarget || !targetPos) return;
     const full = document.getElementById("target-address-text").innerText;
     const parts = full.split(",");
-    document.getElementById("edit-modal-title").innerText = " Ubah Tujuan Utama";
-    editTitleInput.value = parts[0].trim().replace(/^Tujuan Utama:\s*/i, "");
+    document.getElementById("edit-modal-title").innerText = " Ubah ";
+    editTitleInput.value = parts[0].trim().replace(/^:\s*/i, "");
     editSubtitleInput.value = parts.slice(1).join(",").trim();
     editingDraftLat = targetPos.lat; editingDraftLng = targetPos.lng;
   }
@@ -1060,11 +1060,11 @@ async function applyEditedLocation(newTitle, newSubtitle, newLat, newLng) {
       deliveryQueue[idx].subtitle = newSubtitle;
       deliveryQueue[idx].lat = newLat; deliveryQueue[idx].lng = newLng;
       saveDeliveryQueue();
-      const prefixTag = deliveryQueue.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`;
+      const prefixTag = deliveryQueue.length === 1 ? ":" : `#${idx + 1}`;
       await selectPlace({ title: `${prefixTag} ${deliveryQueue[idx].title}`, subtitle: newSubtitle, lat: newLat, lng: newLng }, false);
     }
   } else {
-    await selectPlace({ title: newTitle || "Tujuan Utama", subtitle: newSubtitle, lat: newLat, lng: newLng }, false);
+    await selectPlace({ title: newTitle || "", subtitle: newSubtitle, lat: newLat, lng: newLng }, false);
   }
 }
 document.getElementById("btn-save-edit").addEventListener("click", async () => { if (editingDraftLat !== null) { editModal.style.display = "none"; await applyEditedLocation(editTitleInput.value.trim(), editSubtitleInput.value.trim(), editingDraftLat, editingDraftLng); } });
@@ -1105,7 +1105,7 @@ queueMarkersLayer = L.layerGroup().addTo(map);
 const courierMarker = L.circleMarker([courierPos.lat, courierPos.lng], {
   radius: 8, color: "#ffffff", weight: 2.5, fillColor: "#10b981", fillOpacity: 1
 }).addTo(map);
-const targetMarker = L.marker([targetPos.lat, targetPos.lng]).addTo(map);
+const targetMarker = L.marker(targetPos ? [targetPos.lat, targetPos.lng] : [0, 0]);
 const roadOutlinePolyline = L.polyline([], { color: "#ffffff", weight: 6, opacity: 0.9 }).addTo(map);
 const roadPolyline = L.polyline([], { color: "#6d28d9", weight: 4, opacity: 0.95 }).addTo(map);
 
@@ -1225,7 +1225,7 @@ let debounceTimer = null;
 async function selectPlace(place, speak = false) {
   stopSimulation();
   suggestionsBox.style.display = "none";
-  addressInput.value = place.title.replace(/^Tujuan Utama:\s*/i, "");
+  addressInput.value = place.title.replace(/^:\s*/i, "");
   btnClearInput.style.display = "block";
   activateTargetUI(place.lat, place.lng);
   document.getElementById("target-address-text").innerText = place.subtitle ? `${place.title}, ${place.subtitle}` : place.title;
@@ -1471,7 +1471,7 @@ function updateNavigation() {
     : formatShortDistance(latestRoadDistanceMeters);
 
   const activeIdx = deliveryQueue.findIndex(s => s.id === activeStopId && !s.completed);
-  const labelPrefix = activeIdx !== -1 ? (deliveryQueue.length === 1 ? "Tujuan Utama" : `#${activeIdx + 1} Tujuan`) : "Tujuan Utama";
+  const labelPrefix = activeIdx !== -1 ? (deliveryQueue.length === 1 ? "" : `#${activeIdx + 1} Tujuan`) : "";
   document.getElementById("marker-dist").innerText = `${labelPrefix} (${displayDist})`;
   document.getElementById("bearing-val").innerText = `${res.bearing_degrees}`;
   document.getElementById("status-text").innerText = isDeliveryStarted ? res.status : "";

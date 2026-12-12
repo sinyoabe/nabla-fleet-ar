@@ -1,6 +1,35 @@
 <!doctype html>
 <html lang="id">
   <head>
+<!-- NABLA_HARD_RESET_CACHE_START -->
+<style id="nabla-standby-css">
+  html.is-standby #ar-marker,
+  body.is-standby #ar-marker,
+  html.is-standby .ar-marker,
+  body.is-standby .ar-marker,
+  html.is-standby [id*="target-pin"],
+  body.is-standby [id*="target-pin"],
+  html.is-standby [class*="ar-target"],
+  body.is-standby [class*="ar-target"] {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+  }
+</style>
+<script>
+  document.documentElement.classList.add("is-standby");
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function(regs) {
+      for (var i = 0; i < regs.length; i++) regs[i].unregister();
+    });
+  }
+  if ("caches" in window) {
+    caches.keys().then(function(names) {
+      for (var i = 0; i < names.length; i++) caches.delete(names[i]);
+    });
+  }
+</script>
+<!-- NABLA_HARD_RESET_CACHE_END -->
 
 <script id="nabla-clear-demo-storage">
 (function() {
@@ -662,7 +691,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797117604959"></script>
+    <script src="main.js?v=1797117904465"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -852,6 +881,8 @@
     var bearingEl = document.getElementById("bearing-val");
     var bodyTxt = document.body ? document.body.innerText : "";
     var isStandby = !bearingEl || isNaN(parseFloat(bearingEl.textContent)) || bodyTxt.indexOf("Belum ada tujuan dipilih") !== -1;
+    document.documentElement.classList.toggle("is-standby", isStandby);
+    if (document.body) document.body.classList.toggle("is-standby", isStandby);
 
     // A. Pastikan tombol Antrean & Order selalu memiliki ikon SVG minimalis
     var allBtns = document.querySelectorAll("button, [role='button'], .nav-btn, .tab-btn, a");
