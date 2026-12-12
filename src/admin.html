@@ -288,18 +288,18 @@
         <div style="display:flex; gap:8px;">
           <button class="btn-admin" style="background:#059669;" id="btn-topbar-receipt">🧾 Struk / PDF</button>
           <button class="btn-admin" style="background:#0284c7;" id="btn-fit-all-fleet">🌐 Lihat Semua Kurir</button>
-          <a href="index.html" target="_blank" class="btn-admin">🛵 Buka Layar Kurir</a>
+          <a href="index.html" target="_blank" class="btn-admin"> Buka Layar Kurir</a>
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-top"><span>Armada Kurir Terdaftar</span><span>🛵</span></div>
+          <div class="kpi-top"><span>Armada Kurir Terdaftar</span><span></span></div>
           <div class="kpi-val"><span id="kpi-online-count">0</span> / <span id="kpi-total-fleet">3</span> Online</div>
           <div class="kpi-foot">Tambah/hapus kurir di panel kiri</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-top"><span>Total Paket Selesai</span><span>📦</span></div>
+          <div class="kpi-top"><span>Total Paket Selesai</span><span></span></div>
           <div class="kpi-val"><span id="kpi-done-pkg">0</span> Paket</div>
           <div class="kpi-foot" id="kpi-active-pkg">0 Sedang Dikirim</div>
         </div>
@@ -347,7 +347,7 @@
               <input type="text" id="disp-address-input" autocomplete="off" placeholder="Ketik alamat / tempat tujuan bebas..." style="width:100%;" />
               <div id="disp-suggestions" style="display:none; position:absolute; left:0; right:0; top:100%; background:#fff; border:1px solid #cbd5e1; border-radius:8px; box-shadow:0 8px 20px rgba(0,0,0,0.15); max-height:180px; overflow-y:auto; z-index:60;"></div>
             </div>
-            <button class="btn-admin" id="btn-dispatch-order">🚀 Kirim Order</button>
+            <button class="btn-admin" id="btn-dispatch-order"> Kirim Order</button>
           </div>
           <div style="overflow-x:auto;">
             <table>
@@ -371,7 +371,7 @@
       <div class="modal-card">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <b style="color:var(--primary); font-size:0.92rem;">➕ Tambah Armada Kurir Baru</b>
-          <button class="btn-mini" id="btn-close-add-courier">✕</button>
+          <button class="btn-mini" id="btn-close-add-courier"></button>
         </div>
         <input type="text" id="new-courier-name" placeholder="Nama Lengkap Kurir (cth: Andi Wijaya)" />
         <input type="text" id="new-courier-plate" placeholder="Plat Kendaraan (cth: H 6721 MK)" />
@@ -390,7 +390,7 @@
             <b style="color:var(--primary); font-size:0.92rem;" id="admin-chat-title"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> <span>Chat</span> Kurir</b>
             <div style="font-size:0.7rem; color:var(--muted);" id="admin-chat-sub">Komunikasi langsung &amp; pantau foto paket</div>
           </div>
-          <button class="btn-mini" id="btn-close-admin-chat">✕</button>
+          <button class="btn-mini" id="btn-close-admin-chat"></button>
         </div>
 
         <div id="admin-cam-box" style="display:none; background:#0f172a; border-radius:10px; padding:8px; flex-direction:column; gap:6px; align-items:center;">
@@ -416,7 +416,7 @@
           <input type="file" id="admin-chat-file-direct" accept="image/*" style="display:none;" />
             <input type="file" id="admin-chat-file" accept="image/*" style="display:none;" />
           </div>
-          <button class="btn-mini" id="btn-admin-ask-photo" title="Minta Kurir Foto Barang" style="padding:7px 9px; color:var(--primary);">📦 Minta Foto</button>
+          <button class="btn-mini" id="btn-admin-ask-photo" title="Minta Kurir Foto Barang" style="padding:7px 9px; color:var(--primary);"> Minta Foto</button>
           <input type="text" id="admin-chat-input" placeholder="Tulis pesan ke kurir..." style="flex:1;" />
           <button class="btn-admin" id="btn-admin-send-chat">Kirim</button>
         </div>
@@ -649,7 +649,7 @@
           card.className = `courier-card-item ${isSel ? "selected" : ""}`;
           card.innerHTML = `
             <div class="courier-card-top">
-              <b style="font-size:0.79rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🛵 ${c.courierName}</b>
+              <b style="font-size:0.79rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"> ${c.courierName}</b>
               <span class="badge-live ${c.online ? "on" : "off"}">${c.online ? "Online" : "Offline"}</span>
             </div>
             <div style="font-size:0.71rem; color:var(--primary); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -703,7 +703,7 @@
           const isSel = c.courierId === selectedCourierId;
           const icon = L.divIcon({
             className: "nabla-pin-wrapper",
-            html: `<div class="pin-courier-badge" style="background:${isSel ? "#6d28d9" : (c.online ? "#10b981" : "#64748b")};">🛵 ${c.courierName.split(" ")[0]}</div>`,
+            html: `<div class="pin-courier-badge" style="background:${isSel ? "#6d28d9" : (c.online ? "#10b981" : "#64748b")};"> ${c.courierName.split(" ")[0]}</div>`,
             iconAnchor: [30, 12]
           });
           L.marker([c.courierPos.lat, c.courierPos.lng], { icon })
@@ -723,7 +723,7 @@
 
           if (activeC.queue && activeC.queue.length > 0) {
             activeC.queue.forEach((st, idx) => {
-              const lbl = activeC.queue.length === 1 ? "★" : idx + 1;
+              const lbl = activeC.queue.length === 1 ? "" : idx + 1;
               const stIcon = L.divIcon({
                 className: "nabla-pin-wrapper",
                 html: `<div class="pin-stop-badge" style="background:${st.completed ? "#10b981" : "#6d28d9"};">${lbl}</div>`,
@@ -903,7 +903,7 @@
         try { msgs = JSON.parse(localStorage.getItem(`nabla_chat_${activeChatCourierId}`) || "[]"); } catch (e) {}
 
         if (!msgs.length) {
-          box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.75rem; margin:auto;">Belum ada pesan dengan kurir ini.<br>Klik <b>📦 Minta Foto</b> atau <b>📷</b> untuk cek kondisi barang.</div>';
+          box.innerHTML = '<div style="text-align:center; color:#94a3b8; font-size:0.75rem; margin:auto;">Belum ada pesan dengan kurir ini.<br>Klik <b> Minta Foto</b> atau <b>📷</b> untuk cek kondisi barang.</div>';
           return;
         }
         box.innerHTML = msgs.map(m => {
@@ -965,7 +965,7 @@
         ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, 460, 260);
         ctx.fillStyle = "#6d28d9"; ctx.fillRect(130, 55, 200, 130);
         ctx.fillStyle = "#ffffff"; ctx.font = "bold 14px sans-serif";
-        ctx.fillText("📦 LAMPIRAN FOTO BARANG (ADMIN)", 115, 115);
+        ctx.fillText(" LAMPIRAN FOTO BARANG (ADMIN)", 115, 115);
         ctx.font = "11px monospace";
         ctx.fillText(new Date().toLocaleString("id-ID"), 155, 140);
         return canvas.toDataURL("image/jpeg", 0.85);

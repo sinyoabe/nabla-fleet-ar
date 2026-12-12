@@ -263,7 +263,7 @@ document.getElementById("btn-snap-package")?.addEventListener("click", () => {
     imgUrl = captureFallbackPackageImage();
   }
   const activeDest = document.getElementById("target-address-text")?.innerText || "Pengiriman Aktif";
-  sendCourierChatMessage(`📦 Foto kondisi barang (${activeDest})`, imgUrl);
+  sendCourierChatMessage(` Foto kondisi barang (${activeDest})`, imgUrl);
   stopChatCamera();
 });
 
@@ -482,7 +482,7 @@ function startDeliveryNow() {
   speakIndonesian(`Memulai pengiriman menuju ${voicePrefix}${shortTitle}. Ikuti arah panah kamera.`, true);
 
   const activeIdx = deliveryQueue.findIndex(s => s.id === activeStopId && !s.completed);
-  appendDeliveryLog("TRANSIT", `🚀 Mulai Pengiriman: ${shortTitle}`, `Kurir berangkat menuju lokasi tujuan.`, activeIdx !== -1 ? activeIdx + 1 : null);
+  appendDeliveryLog("TRANSIT", ` Mulai Pengiriman: ${shortTitle}`, `Kurir berangkat menuju lokasi tujuan.`, activeIdx !== -1 ? activeIdx + 1 : null);
   showNotificationBubble({
     mode: "transit",
     badgeText: "PENGIRIMAN DIMULAI",
@@ -572,17 +572,17 @@ function showNotificationBubble({ mode = "transit", badgeText, heading, subtext,
   const card = document.createElement("div");
   card.className = `nabla-bubble-card ${mode === "arrived" ? "arrived-mode" : ""}`;
   const actionBtnHtml = stopIdToComplete
-    ? `<button class="btn-bubble-finish" style="margin-top:6px; width:100%; background:#10b981; border:none; color:#fff; padding:6px; border-radius:7px; font-size:0.73rem; font-weight:800; cursor:pointer;">✓ Selesai Serah Terima</button>`
+    ? `<button class="btn-bubble-finish" style="margin-top:6px; width:100%; background:#10b981; border:none; color:#fff; padding:6px; border-radius:7px; font-size:0.73rem; font-weight:800; cursor:pointer;"> Selesai Serah Terima</button>`
     : "";
 
   card.innerHTML = `
     <div style="display:flex; justify-content:space-between; align-items:center;">
       <span style="font-size:0.66rem; font-weight:800; color:#6d28d9;">${badgeText} • ${formatTimeWIB()}</span>
-      <button class="btn-close-bubble" style="background:transparent; border:none; color:#64748b; font-weight:800; cursor:pointer;">✕</button>
+      <button class="btn-close-bubble" style="background:transparent; border:none; color:#64748b; font-weight:800; cursor:pointer;"></button>
     </div>
     <div style="font-size:0.79rem; font-weight:800; margin-top:2px;">${heading}</div>
     <div style="font-size:0.69rem; color:#64748b;">${subtext}</div>
-    <div class="bubble-live-status" style="margin-top:4px; font-size:0.69rem; font-weight:800; color:${mode === "arrived" ? "#d97706" : "#6d28d9"};">🚚 ${statusLabel}</div>
+    <div class="bubble-live-status" style="margin-top:4px; font-size:0.69rem; font-weight:800; color:${mode === "arrived" ? "#d97706" : "#6d28d9"};"> ${statusLabel}</div>
     ${actionBtnHtml}
   `;
   card.querySelector(".btn-close-bubble").addEventListener("click", () => card.remove());
@@ -605,7 +605,7 @@ function startHandoverProcessAtCurrentPoint(stopObj, stopNumber) {
   const placeName = stopObj ? stopObj.title : document.getElementById("target-address-text").innerText;
   const placeSub = stopObj ? (stopObj.subtitle || "Titik Pengiriman") : "Lokasi Peta";
 
-  document.getElementById("status-text").innerText = `📦 Serah Terima (${labelNum})`;
+  document.getElementById("status-text").innerText = ` Serah Terima (${labelNum})`;
   appendDeliveryLog("ARRIVED", `📍 Tiba di ${labelNum}: ${placeName}`, `Proses sedang pengiriman / serah terima paket.`, stopNumber);
 
   const bubbleCard = showNotificationBubble({
@@ -624,7 +624,7 @@ function startHandoverProcessAtCurrentPoint(stopObj, stopNumber) {
     const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
     const ss = String(elapsedSec % 60).padStart(2, "0");
     const liveEl = bubbleCard.querySelector(".bubble-live-status");
-    if (liveEl) liveEl.innerText = `📦 Proses Sedang Pengiriman (${mm}:${ss})`;
+    if (liveEl) liveEl.innerText = ` Proses Sedang Pengiriman (${mm}:${ss})`;
   }, 1000);
   broadcastFleetState();
 }
@@ -669,10 +669,10 @@ function renderHistoryDrawer() {
   listEl.innerHTML = deliveryHistory.map((rec, i) => `
     <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #10b981; border-radius:9px; padding:8px 10px;">
       <div style="display:flex; justify-content:space-between; font-size:0.74rem; margin-bottom:3px;">
-        <b style="color:#059669;">📦 Sesi #${deliveryHistory.length - i} • ${rec.date}</b>
+        <b style="color:#059669;"> Sesi #${deliveryHistory.length - i} • ${rec.date}</b>
         <span style="color:#64748b; font-size:0.67rem;">${rec.finishedAt}</span>
       </div>
-      ${rec.stops.map((s, idx) => `<div style="font-size:0.71rem; color:#334155;">• ${rec.stops.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`} <b>${s.title}</b> ✓</div>`).join("")}
+      ${rec.stops.map((s, idx) => `<div style="font-size:0.71rem; color:#334155;">• ${rec.stops.length === 1 ? "Tujuan Utama:" : `#${idx + 1}`} <b>${s.title}</b> </div>`).join("")}
     </div>
   `).join("");
 }
@@ -699,7 +699,7 @@ function archiveTodayAndReadyForNextOffer() {
       stops: deliveryQueue.map(s => ({ title: s.title, subtitle: s.subtitle || "", lat: s.lat, lng: s.lng }))
     });
     saveDeliveryHistory();
-    appendDeliveryLog("COMPLETED", `📜 Jejak Pengiriman Dicatat (${deliveryQueue.length} Titik)`, `Kurir siap menerima order berikutnya.`);
+    appendDeliveryLog("COMPLETED", ` Jejak Pengiriman Dicatat (${deliveryQueue.length} Titik)`, `Kurir siap menerima order berikutnya.`);
   }
   deliveryQueue = [];
   activeStopId = null;
@@ -876,7 +876,7 @@ function completeStopInQueue(id) {
       ? `Tujuan utama, ${finished.title}, selesai. Seluruh pengiriman hari ini telah terkirim!`
       : `Tujuan ke ${idx + 1} selesai. Seluruh pengiriman hari ini telah terkirim!`;
     speakIndonesian(doneVoice, true);
-    document.getElementById("status-text").innerText = "Semua Paket Selesai ✓";
+    document.getElementById("status-text").innerText = "Semua Paket Selesai ";
     document.getElementById("ar-marker").style.display = "none";
     document.getElementById("turn-instruction-pill").style.display = "none";
     clearRouteLayers();
@@ -946,7 +946,7 @@ function renderQueueUI() {
     if (deliveryQueue.length > 0) {
       if (map.hasLayer(targetMarker)) map.removeLayer(targetMarker);
       deliveryQueue.forEach((stop, index) => {
-        const badgeLabel = deliveryQueue.length === 1 ? "★" : index + 1;
+        const badgeLabel = deliveryQueue.length === 1 ? "" : index + 1;
         const state = stop.completed ? "done" : (stop.id === activeStopId ? "active" : "pending");
         L.marker([stop.lat, stop.lng], { icon: createNumberedPinIcon(badgeLabel, state) })
           .bindPopup(`<b>${getStopDisplayTag(index, deliveryQueue.length)}:</b> ${stop.title}`)
@@ -960,7 +960,7 @@ function renderQueueUI() {
     return;
   }
   deliveryQueue.forEach((stop, index) => {
-    const badgeLabel = deliveryQueue.length === 1 ? "★" : index + 1;
+    const badgeLabel = deliveryQueue.length === 1 ? "" : index + 1;
     const isCurrent = !stop.completed && stop.id === activeStopId;
     const item = document.createElement("div");
     item.className = `queue-item ${isCurrent ? "active-stop" : ""} ${stop.completed ? "completed-stop" : ""}`;
@@ -968,10 +968,10 @@ function renderQueueUI() {
       <span class="q-num-badge ${stop.completed ? "done" : ""}">${badgeLabel}</span>
       <div style="flex:1; overflow:hidden; cursor:pointer;" class="q-info">
         <div style="font-size:0.77rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${stop.title}</div>
-        <div style="font-size:0.67rem; color:#64748b;">${stop.completed ? "✓ Terkirim" : getStopDisplayTag(index, deliveryQueue.length)}</div>
+        <div style="font-size:0.67rem; color:#64748b;">${stop.completed ? " Terkirim" : getStopDisplayTag(index, deliveryQueue.length)}</div>
       </div>
-      <button class="chip-btn btn-done-stop">${stop.completed ? "✓" : "Selesai"}</button>
-      <button class="chip-btn btn-del-stop" style="color:#e11d48;">✕</button>
+      <button class="chip-btn btn-done-stop">${stop.completed ? "" : "Selesai"}</button>
+      <button class="chip-btn btn-del-stop" style="color:#e11d48;"></button>
     `;
     item.querySelector(".q-info").addEventListener("click", () => startStopFromQueue(stop.id));
     item.querySelector(".btn-done-stop").addEventListener("click", () => { if (!stop.completed) completeStopInQueue(stop.id); });
@@ -999,7 +999,7 @@ function openEditLocationModal(stopId = null) {
     const idx = deliveryQueue.findIndex(s => s.id === stopId);
     if (idx === -1) return;
     const stop = deliveryQueue[idx];
-    document.getElementById("edit-modal-title").innerText = deliveryQueue.length === 1 ? "✎ Ubah Tujuan Utama" : `✎ Ubah Tujuan #${idx + 1}`;
+    document.getElementById("edit-modal-title").innerText = deliveryQueue.length === 1 ? " Ubah Tujuan Utama" : ` Ubah Tujuan #${idx + 1}`;
     editTitleInput.value = stop.title;
     editSubtitleInput.value = stop.subtitle || "";
     editingDraftLat = stop.lat; editingDraftLng = stop.lng;
@@ -1007,7 +1007,7 @@ function openEditLocationModal(stopId = null) {
     if (!hasActiveTarget || !targetPos) return;
     const full = document.getElementById("target-address-text").innerText;
     const parts = full.split(",");
-    document.getElementById("edit-modal-title").innerText = "✎ Ubah Tujuan Utama";
+    document.getElementById("edit-modal-title").innerText = " Ubah Tujuan Utama";
     editTitleInput.value = parts[0].trim().replace(/^Tujuan Utama:\s*/i, "");
     editSubtitleInput.value = parts.slice(1).join(",").trim();
     editingDraftLat = targetPos.lat; editingDraftLng = targetPos.lng;
@@ -1383,7 +1383,7 @@ function checkVoiceGuidance(distMeters) {
   const pill = document.getElementById("turn-instruction-pill");
   if (distMeters <= 15 && !announcedArrived) {
     announcedArrived = true;
-    pill.innerText = "📦 Tiba di tujuan — Proses serah terima...";
+    pill.innerText = " Tiba di tujuan — Proses serah terima...";
     pill.style.display = "block";
     speakIndonesian(deliveryQueue.length <= 1 ? "Anda telah tiba di tujuan utama. Memulai proses pengiriman paket." : "Anda telah tiba di titik tujuan. Memulai proses pengiriman paket.", true);
     const activeIdx = deliveryQueue.findIndex(s => s.id === activeStopId && !s.completed);
