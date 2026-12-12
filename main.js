@@ -1797,3 +1797,38 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
     );
   }
 })();
+
+
+// ============================================================================
+// NABLA STANDBY BANNER & HUD CLEANER
+// ============================================================================
+(function guardStandbyBanner() {
+  setInterval(function() {
+    var bearingEl = document.getElementById("bearing-val");
+    var isStandby = !bearingEl || isNaN(parseFloat(bearingEl.textContent));
+    // Cari pita instruksi ungu di layar AR
+    var candidates = document.querySelectorAll("div, p, span");
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      if (el.children.length === 0 && el.textContent) {
+        var t = el.textContent.trim();
+        if (t.indexOf("Mentri Supeno") !== -1) {
+          el.textContent = "";
+        }
+        if (isStandby && /^2 mnt .*1.5 km$/.test(t)) {
+          el.textContent = "-- mnt • -- km";
+        }
+      }
+    }
+    // Sembunyikan kotak pita instruksi jika kosong
+    var purpleBars = document.querySelectorAll('[id*="instr"], [id*="turn"], [class*="instr"], [class*="banner"]');
+    for (var j = 0; j < purpleBars.length; j++) {
+      var bar = purpleBars[j];
+      if (bar.textContent.trim() === "") {
+        bar.style.display = "none";
+      } else if (bar.style.display === "none") {
+        bar.style.display = "";
+      }
+    }
+  }, 300);
+})();
