@@ -1474,7 +1474,7 @@ function updateArrowPosition() {
   const markerEl = document.getElementById("ar-marker");
   let diff = ((targetBearing - deviceHeading + 540) % 360) - 180;
   let screenPercent = Math.max(15, Math.min(85, 50 + (diff / 30) * 50));
-  /* overridden by smooth GPU engine */
+  
 }
 
 document.getElementById("btn-compass").addEventListener("click", () => {
@@ -1599,158 +1599,116 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 
 
 
-// ============================================================================
-// NABLA SMOOTH GPU AR ENGINE (NON-BLOCKING + SLEW-RATE LIMITER)
-// ============================================================================
-(function initCleanNablaAR() {
-  let hasAbsolute = false;
-  let smoothSin = 0;
-  let smoothCos = 1;
-  let hasSensorData = false;
-  let currentOffsetPx = 0;
-  let lastTime = performance.now();
 
-  function shortestAngleDiff(targetDeg, currentDeg) {
-    return ((targetDeg - currentDeg + 540) % 360) - 180;
+
+
+
+// ============================================================================
+// NABLA DIRECT ID GPU AR ENGINE (#ar-marker + #bearing-val + #heading-val)
+// ============================================================================
+(function initDirectNablaAR() {
+  let hasAbs = false;
+  let sinSum = 0;
+  let cosSum = 1;
+  let sensorReady = false;
+  let smoothPx = 0;
+  let prevTime = performance.now();
+
+  function angleDelta(target, current) {
+    return ((target - current + 540) % 360) - 180;
   }
 
-  function feedHeading(rawDeg) {
-    if (typeof rawDeg !== "number" || isNaN(rawDeg)) return;
-    const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
-    const deg = (rawDeg + screenAngle + 360) % 360;
-    const rad = (deg * Math.PI) / 180;
+  function pushHeading(deg) {
+    if (typeof deg !== "number" || isNaN(deg)) return;
+    const orient = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    const norm = (deg + orient + 360) % 360;
+    const rad = (norm * Math.PI) / 180;
 
-    if (!hasSensorData) {
-      smoothSin = Math.sin(rad);
-      smoothCos = Math.cos(rad);
-      hasSensorData = true;
+    if (!sensorReady) {
+      sinSum = Math.sin(rad);
+      cosSum = Math.cos(rad);
+      sensorReady = true;
     } else {
-      // Filter melingkar yang selalu mengikuti (tidak pernah mengunci/memblokir sensor)
-      const alpha = 0.14;
-      smoothSin += (Math.sin(rad) - smoothSin) * alpha;
-      smoothCos += (Math.cos(rad) - smoothCos) * alpha;
+      // Adaptive circular smoothing: tenang saat diam, cepat mengikuti saat diputar
+      const prevDeg = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
+      const speed = Math.abs(angleDelta(norm, prevDeg));
+      const alpha = Math.min(0.24, Math.max(0.08, 0.07 + speed * 0.005));
+      sinSum += (Math.sin(rad) - sinSum) * alpha;
+      cosSum += (Math.cos(rad) - cosSum) * alpha;
     }
   }
 
-  window.addEventListener("deviceorientationabsolute", (e) => {
+  window.addEventListener("deviceorientationabsolute", function(e) {
     if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
       if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
-      hasAbsolute = true;
-      feedHeading((360 - e.alpha) % 360);
+      hasAbs = true;
+      pushHeading((360 - e.alpha) % 360);
     }
   }, true);
 
-  window.addEventListener("deviceorientation", (e) => {
-    if (hasAbsolute && e.absolute !== true) return;
+  window.addEventListener("deviceorientation", function(e) {
+    if (hasAbs && e.absolute !== true) return;
     if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
-      feedHeading(e.webkitCompassHeading);
+      pushHeading(e.webkitCompassHeading);
     } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
       if (e.alpha === 0 && e.beta === 0 && e.gamma === 0) return;
-      feedHeading((360 - e.alpha) % 360);
+      pushHeading((360 - e.alpha) % 360);
     }
   }, true);
 
-  function getARMarkerElement() {
-    if ("btn-clear-input") {
-      const byId = document.getElementById("btn-clear-input");
-      if (byId) return byId;
-    }
-    // Cari elemen paling dalam yang memiliki teks "Tujuan Utama" lalu ambil wadah pin-nya
-    const leaf = Array.from(document.querySelectorAll("div, span")).find(
-      (el) => el.children.length === 0 && el.textContent && el.textContent.includes("Tujuan Utama")
-    );
-    if (!leaf) return null;
-    // Naik ke elemen berposisi absolute di dalam layar kamera AR
-    let node = leaf;
-    for (let i = 0; i < 4 && node && node.parentElement; i++) {
-      const style = window.getComputedStyle(node);
-      if (style.position === "absolute") return node;
-      node = node.parentElement;
-    }
-    return leaf.parentElement || leaf;
-  }
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - prevTime) / 1000));
+    prevTime = now;
 
-  function computeBearing(lat1, lon1, lat2, lon2) {
-    const toRad = (d) => (d * Math.PI) / 180;
-    const toDeg = (r) => (r * 180) / Math.PI;
-    const dLon = toRad(lon2 - lon1);
-    const y = Math.sin(dLon) * Math.cos(toRad(lat2));
-    const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
-              Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
-    return (toDeg(Math.atan2(y, x)) + 360) % 360;
-  }
+    const pin = document.getElementById("ar-marker");
+    const bearingEl = document.getElementById("bearing-val");
+    const headingEl = document.getElementById("heading-val");
+    const stage = pin ? pin.parentElement : null;
 
-  function tick(now) {
-    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
-    lastTime = now;
-
-    const marker = getARMarkerElement();
-    const container = marker ? marker.parentElement : null;
-
-    if (marker && container) {
-      marker.style.transition = "none";
-      marker.style.left = "50%";
-      marker.style.right = "auto";
-      marker.style.marginLeft = "0px";
-      marker.style.willChange = "transform";
+    if (pin && stage) {
+      pin.style.setProperty("transition", "none", "important");
+      pin.style.setProperty("left", "50%", "important");
+      pin.style.setProperty("right", "auto", "important");
+      pin.style.setProperty("margin-left", "0px", "important");
+      pin.style.willChange = "transform";
 
       const slider = document.querySelector('input[type="range"]');
-      const compassBtn = Array.from(document.querySelectorAll("button")).find(
-        (b) => b.textContent && (b.textContent.includes("Aktif") || b.textContent.includes("Kompas"))
-      );
-      const isCompassOn = compassBtn ? compassBtn.textContent.includes("Aktif") : false;
+      const compassBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+        return b.textContent && (b.textContent.indexOf("Aktif") !== -1 || b.textContent.indexOf("Kompas") !== -1);
+      });
+      const compassOn = compassBtn ? compassBtn.textContent.indexOf("Aktif") !== -1 : false;
 
-      let camDeg = 0;
-      if (isCompassOn && hasSensorData) {
-        camDeg = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
+      let camHeading = headingEl ? parseFloat(headingEl.textContent) : 0;
+      if (compassOn && sensorReady) {
+        camHeading = ((Math.atan2(sinSum, cosSum) * 180) / Math.PI + 360) % 360;
+        if (headingEl) headingEl.textContent = Math.round(camHeading);
       } else if (slider) {
-        camDeg = parseFloat(slider.value) || 0;
-      } else if (hasSensorData) {
-        camDeg = ((Math.atan2(smoothSin, smoothCos) * 180) / Math.PI + 360) % 360;
+        camHeading = parseFloat(slider.value) || 0;
       }
 
-      // Sinkronkan angka Cam di HUD
-      const hudInfo = Array.from(document.querySelectorAll("div, span")).find(
-        (el) => el.children.length === 0 && /Arahs+[0-9.]+°s*|s*Cams+[0-9.]+°/.test(el.textContent)
-      );
-      if (hudInfo && isCompassOn && hasSensorData) {
-        hudInfo.textContent = hudInfo.textContent.replace(/Cams+[0-9.]+°/, `Cam ${Math.round(camDeg)}°`);
-      }
-
-      // Ambil sudut tujuan
-      let targetBearing = null;
-      if (typeof targetLat !== "undefined" && typeof targetLng !== "undefined" && targetLat && targetLng &&
-          typeof currentLat !== "undefined" && typeof currentLng !== "undefined" && currentLat && currentLng) {
-        targetBearing = computeBearing(currentLat, currentLng, targetLat, targetLng);
-      } else {
-        const m = document.body.innerText.match(/Arahs+([0-9.]+)°/);
-        if (m) targetBearing = parseFloat(m[1]);
-      }
-
-      if (targetBearing !== null && !isNaN(targetBearing)) {
-        const diff = shortestAngleDiff(targetBearing, camDeg);
-        const halfFOV = 34; // FOV 68 derajat
+      const targetDeg = bearingEl ? parseFloat(bearingEl.textContent) : NaN;
+      if (!isNaN(targetDeg) && !isNaN(camHeading)) {
+        const diff = angleDelta(targetDeg, camHeading);
+        const halfFOV = 35; // Sudut pandang 70 derajat
         const clamped = Math.max(-halfFOV, Math.min(halfFOV, diff));
 
-        const containerW = container.clientWidth || window.innerWidth;
-        const maxShiftPx = Math.max(70, (containerW / 2) - 55);
-        const desiredPx = (clamped / halfFOV) * maxShiftPx;
+        const stageWidth = stage.clientWidth || window.innerWidth;
+        const maxPx = Math.max(85, (stageWidth / 2) - 55);
+        const goalPx = (clamped / halfFOV) * maxPx;
 
-        // Slew-rate limiter: selalu bergerak mengikuti, tapi maksimal 520px/detik (anti-njebret)
-        const damping = 1 - Math.exp(-11 * dt);
-        let deltaPx = (desiredPx - currentOffsetPx) * damping;
-        const maxStep = 520 * dt;
-        if (Math.abs(deltaPx) > maxStep) {
-          deltaPx = Math.sign(deltaPx) * maxStep;
-        }
-        currentOffsetPx += deltaPx;
+        // Slew-rate limiter (maks 580px/detik) + damping eksponensial halus
+        const factor = 1 - Math.exp(-13 * dt);
+        let move = (goalPx - smoothPx) * factor;
+        const cap = 580 * dt;
+        if (Math.abs(move) > cap) move = Math.sign(move) * cap;
+        smoothPx += move;
 
-        marker.style.transform = `translate3d(calc(-50% + ${currentOffsetPx.toFixed(2)}px), 0, 0)`;
+        pin.style.setProperty("transform", "translate3d(calc(-50% + " + smoothPx.toFixed(2) + "px), 0, 0)", "important");
       }
     }
 
-    requestAnimationFrame(tick);
+    requestAnimationFrame(frame);
   }
 
-  requestAnimationFrame(tick);
+  requestAnimationFrame(frame);
 })();
