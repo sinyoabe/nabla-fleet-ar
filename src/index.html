@@ -7,8 +7,8 @@
   body.is-standby #ar-marker,
   html.is-standby .ar-marker,
   body.is-standby .ar-marker,
-  html.is-standby [id*="target-pin"],
-  body.is-standby [id*="target-pin"],
+  html.is-standby [id*="ar-target"],
+  body.is-standby [id*="ar-target"],
   html.is-standby [class*="ar-target"],
   body.is-standby [class*="ar-target"] {
     display: none !important;
@@ -519,7 +519,7 @@
 
           </div>
 
-          <div id="ar-marker" style="display:none !important;">
+          <div id="ar-marker" style="display:none !important;; display:none !important;">
             <div class="target-label" id="marker-dist">Tujuan Utama (-- m)</div>
             <div class="red-arrow"></div>
           </div>
@@ -543,7 +543,7 @@
         <section class="action-sheet">
           <div class="dest-row">
             <div style="flex:1; overflow:hidden;">
-              <div class="dest-title" id="target-address-text">Memuat lokasi tujuan...</div>
+              <div class="dest-title" id="target-address-text">Belum ada tujuan dipilih</div>
               <div class="dest-sub" id="status-text">Standby • Pilih Tujuan</div>
             </div>
             <span style="font-size:0.68rem; font-weight:800; background:var(--primary-soft); color:var(--primary); padding:3px 8px; border-radius:99px;" id="task-pill-status">Standby</span>
@@ -691,7 +691,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797117904465"></script>
+    <script src="main.js?v=1797118102078"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
