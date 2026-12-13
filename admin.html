@@ -634,7 +634,7 @@
         document.getElementById("kpi-total-fleet").innerText = couriers.length;
         document.getElementById("kpi-done-pkg").innerText = totalDone;
         document.getElementById("kpi-active-pkg").innerText = `${totalActive} Sedang Dikirim / Antrean`;
-        document.getElementById("kpi-selected-eta").innerText = activeC.etaText || "-- mnt";
+        document.getElementById("kpi-selected-eta").innerText = (hasUnfinishedRoute ? (activeC.etaText || "-- mnt") : "-- mnt");
         document.getElementById("kpi-selected-dist").innerText = `Jarak rute: ${activeC.roadDistText || "-- m"}`;
         document.getElementById("kpi-sessions").innerText = totalSessions;
 
@@ -713,7 +713,9 @@
         });
 
         const selectedBounds = activeC.courierPos ? [[activeC.courierPos.lat, activeC.courierPos.lng]] : [];
-        if (activeC.targetPos) {
+        const activeQueue = Array.isArray(activeC.queue) ? activeC.queue : [];
+  const hasUnfinishedRoute = activeQueue.length > 0 && activeQueue.some(st => !st.completed);
+  if (activeC.targetPos && hasUnfinishedRoute) {
           const roadPts = await ensureRoadRouteForCourier(activeC);
           if (roadPts.length > 0) {
             L.polyline(roadPts, { color: "#ffffff", weight: 7, opacity: 0.9 }).addTo(fleetLayer);
