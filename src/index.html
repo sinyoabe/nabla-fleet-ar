@@ -1264,7 +1264,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797130517818"></script>
+    <script src="main.js?v=1797130955440"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2809,6 +2809,83 @@ window.__syncNablaGps = function(btn) {
 
   window.addEventListener("load", function() {
     setInterval(syncBadgesWithRealDom, 600);
+  });
+})();
+</script>
+<script id="nabla-kurir-live-broadcast-js">
+(function() {
+  function getActiveCourierId() {
+    var btn = Array.from(document.querySelectorAll("button, span, div")).find(function(el) {
+      return el.children.length === 0 && /^Kurir #[0-9]+/i.test((el.textContent || "").trim());
+    });
+    return btn ? btn.textContent.trim() : "Kurir #1 - Budi";
+  }
+
+  function broadcastKurirLiveState(typingDraft) {
+    try {
+      var stops = [];
+      // Ambil semua baris yang sudah "Terkirim"
+      document.querySelectorAll("div, span").forEach(function(el) {
+        if (el.children.length === 0 && (el.textContent || "").trim() === "Terkirim") {
+          var row = el.parentElement;
+          var titleEl = row ? Array.from(row.querySelectorAll("div, span, p, strong")).find(function(c) {
+            var t = (c.textContent || "").trim();
+            return c.children.length === 0 && t.length > 0 && !/^(Terkirim|Admin|[0-9]+)$/.test(t);
+          }) : null;
+          if (titleEl) {
+            var isAdm = !!row.querySelector(".nabla-admin-origin-badge");
+            stops.push({ title: titleEl.textContent.trim(), status: "delivered", source: isAdm ? "Admin" : "Kurir" });
+          }
+        }
+      });
+
+      // Ambil semua baris aktif yang punya tombol "Selesai"
+      var doneBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
+        return (b.textContent || "").trim() === "Selesai";
+      });
+      doneBtns.forEach(function(btn, idx) {
+        var row = btn.parentElement ? btn.parentElement.parentElement : null;
+        var titleEl = row ? Array.from(row.querySelectorAll("div, span, p, strong")).find(function(c) {
+          var t = (c.textContent || "").trim();
+          return c.children.length === 0 && t.length > 0 && !/^(Tujuan #[0-9]+|Selesai|Terkirim|Admin|[0-9]+)$/.test(t);
+        }) : null;
+        if (titleEl) {
+          var isAdm = !!(row && row.querySelector(".nabla-admin-origin-badge"));
+          stops.push({
+            title: titleEl.textContent.trim(),
+            status: idx === 0 ? "active" : "queued",
+            source: isAdm ? "Admin" : "Kurir"
+          });
+        }
+      });
+
+      var inputEl = document.querySelector('input[placeholder*="Cari tujuan"], input[type="text"]');
+      var currentDraft = typeof typingDraft === "string" ? typingDraft : (inputEl ? inputEl.value.trim() : "");
+
+      var payload = {
+        courier: getActiveCourierId(),
+        draftInput: currentDraft,
+        stops: stops,
+        updatedAt: Date.now()
+      };
+      localStorage.setItem("nabla_live_kurir_flow_sync", JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  document.addEventListener("input", function(e) {
+    if (e.target && e.target.tagName === "INPUT") {
+      broadcastKurirLiveState(e.target.value.trim());
+    }
+  }, true);
+
+  document.addEventListener("click", function() {
+    setTimeout(function() { broadcastKurirLiveState(); }, 180);
+    setTimeout(function() { broadcastKurirLiveState(); }, 600);
+  }, true);
+
+  window.addEventListener("load", function() {
+    setTimeout(function() { broadcastKurirLiveState(); }, 500);
+    setInterval(function() { broadcastKurirLiveState(); }, 1200);
   });
 })();
 </script>
