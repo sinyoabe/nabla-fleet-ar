@@ -1329,7 +1329,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797135399945"></script>
+    <script src="main.js?v=1797135795055"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -3295,6 +3295,29 @@ window.__syncNablaGps = function(btn) {
   }, true);
 
   setInterval(function() { pushLiveArrivalSnapshot("HEARTBEAT"); }, 800);
+})();
+</script>
+<script id="nabla-final-stop-completion-js">
+(function() {
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+
+    if (/Konfirmasis*Tiba/i.test(label)) {
+      setTimeout(function() {
+        // Cek apakah masih ada tombol "Selesai" di daftar Antrean yang belum tertutup
+        var remainingSelesaiBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
+          return (b.textContent || "").trim() === "Selesai";
+        });
+
+        // Jika tinggal 1 tugas terakhir dan belum otomatis tereksekusi oleh main.js, picu tombol "Selesai" terakhir
+        if (remainingSelesaiBtns.length === 1) {
+          remainingSelesaiBtns[0].click();
+        }
+      }, 220);
+    }
+  }, false);
 })();
 </script>
 </body>
