@@ -1,27 +1,53 @@
 (function() {
-  if (document.getElementById("nabla-admin-split-flow-css")) return;
+  if (!document.getElementById("nabla-admin-split-flow-css")) {
+    var style = document.createElement("style");
+    style.id = "nabla-admin-split-flow-css";
+    style.textContent = [
+      ".nabla-admin-map-split-wrap { display: grid; grid-template-columns: 38% 62%; gap: 12px; align-items: stretch; width: 100%; margin-top: 8px; }",
+      "@media (max-width: 900px) { .nabla-admin-map-split-wrap { grid-template-columns: 1fr; } }",
+      ".nabla-admin-flow-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; max-height: 360px; overflow-y: auto; }",
+      ".nabla-flow-header { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; }",
+      ".nabla-flow-draft-box { background: #fffbeb; border: 1px dashed #f59e0b; color: #92400e; border-radius: 8px; padding: 7px 9px; font-size: 11.5px; margin-bottom: 10px; }",
+      ".nabla-flow-timeline { position: relative; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; }",
+      ".nabla-flow-timeline::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: #cbd5e1; }",
+      ".nabla-flow-step { position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 10px; font-size: 12px; }",
+      ".nabla-flow-step.is-active { border: 1.5px solid #7c3aed; background: #faf5ff; }",
+      ".nabla-flow-step.is-delivered { border-color: #bbf7d0; background: #f0fdf4; }",
+      ".nabla-flow-dot { position: absolute; left: -20px; top: 10px; width: 14px; height: 14px; border-radius: 50%; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #ffffff; background: #94a3b8; }",
+      ".nabla-flow-step.is-active .nabla-flow-dot { background: #7c3aed; }",
+      ".nabla-flow-step.is-delivered .nabla-flow-dot { background: #16a34a; }",
+      ".nabla-flow-badge { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-top: 4px; }",
+      ".nabla-flow-badge.src-kurir { background: #e0f2fe; color: #0369a1; }",
+      ".nabla-flow-badge.src-admin { background: #f3e8ff; color: #6d28d9; }"
+    ].join("\n");
+    document.head.appendChild(style);
+  }
 
-  var style = document.createElement("style");
-  style.id = "nabla-admin-split-flow-css";
-  style.textContent = [
-    ".nabla-admin-map-split-wrap { display: grid; grid-template-columns: 38% 62%; gap: 12px; align-items: stretch; width: 100%; margin-top: 8px; }",
-    "@media (max-width: 900px) { .nabla-admin-map-split-wrap { grid-template-columns: 1fr; } }",
-    ".nabla-admin-flow-panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; max-height: 360px; overflow-y: auto; }",
-    ".nabla-flow-header { display: flex; align-items: center; justify-content: space-between; font-size: 11px; font-weight: 800; color: #334155; text-transform: uppercase; letter-spacing: 0.3px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid #e2e8f0; }",
-    ".nabla-flow-draft-box { background: #fffbeb; border: 1px dashed #f59e0b; color: #92400e; border-radius: 8px; padding: 7px 9px; font-size: 11.5px; margin-bottom: 10px; }",
-    ".nabla-flow-timeline { position: relative; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }",
-    ".nabla-flow-timeline::before { content: ''; position: absolute; left: 8px; top: 8px; bottom: 8px; width: 2px; background: #cbd5e1; }",
-    ".nabla-flow-step { position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 9px; padding: 7px 10px; font-size: 12px; }",
-    ".nabla-flow-step.is-active { border: 1.5px solid #7c3aed; background: #faf5ff; }",
-    ".nabla-flow-step.is-delivered { border-color: #bbf7d0; background: #f0fdf4; }",
-    ".nabla-flow-dot { position: absolute; left: -20px; top: 10px; width: 14px; height: 14px; border-radius: 50%; font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center; color: #ffffff; background: #94a3b8; }",
-    ".nabla-flow-step.is-active .nabla-flow-dot { background: #7c3aed; }",
-    ".nabla-flow-step.is-delivered .nabla-flow-dot { background: #16a34a; }",
-    ".nabla-flow-badge { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-top: 4px; }",
-    ".nabla-flow-badge.src-kurir { background: #e0f2fe; color: #0369a1; }",
-    ".nabla-flow-badge.src-admin { background: #f3e8ff; color: #6d28d9; }"
-  ].join("\n");
-  document.head.appendChild(style);
+  function injectAdminClearAllButton() {
+    var topBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+      return /Buka Layar Kurir/i.test((b.textContent || "").trim());
+    });
+    if (!topBtn || !topBtn.parentElement || document.getElementById("nabla-admin-reset-all-btn")) return;
+
+    var resetBtn = document.createElement("button");
+    resetBtn.id = "nabla-admin-reset-all-btn";
+    resetBtn.type = "button";
+    resetBtn.textContent = "Reset Antrean";
+    resetBtn.style.cssText = "padding:6px 12px;border-radius:8px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11.5px;font-weight:700;cursor:pointer;margin-right:6px;";
+    resetBtn.onclick = function() {
+      try {
+        var keys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k !== "nabla_last_gps" && !/roster|fleet/i.test(k)) keys.push(k);
+        }
+        keys.forEach(function(k) { localStorage.removeItem(k); });
+        localStorage.setItem("nabla_admin_force_clear_ts", String(Date.now()));
+      } catch (e) {}
+      location.reload();
+    };
+    topBtn.parentElement.insertBefore(resetBtn, topBtn);
+  }
 
   function setupSplitMapContainer() {
     var mapEl = document.querySelector(".leaflet-container") || document.getElementById("map") || document.getElementById("adminMap");
@@ -41,7 +67,7 @@
       '</div>' +
       '<div id="nabla-flow-draft-slot"></div>' +
       '<div id="nabla-flow-steps-list" class="nabla-flow-timeline">' +
-        '<div style="font-size:12px;color:#64748b;">Menunggu input order dari kurir atau Admin...</div>' +
+        '<div style="font-size:12px;color:#64748b;">Belum ada rute aktif.</div>' +
       '</div>';
 
     mapEl.parentNode.insertBefore(wrap, mapEl);
@@ -59,7 +85,9 @@
   }
 
   function renderAdminVerticalFlow() {
+    injectAdminClearAllButton();
     setupSplitMapContainer();
+
     var listEl = document.getElementById("nabla-flow-steps-list");
     var draftSlot = document.getElementById("nabla-flow-draft-slot");
     var countPill = document.getElementById("nabla-flow-count-pill");
@@ -83,21 +111,23 @@
       }
     }
 
-    var stops = (liveData && Array.isArray(liveData.stops) && liveData.stops.length > 0) ? liveData.stops : [];
+    // Ambil hanya daftar titik aktif/terkirim dari sinkronisasi langsung (bukan dari tabel riwayat bawah agar tidak terduplikasi)
+    var stops = (liveData && Array.isArray(liveData.stops)) ? liveData.stops : [];
 
+    // Jika liveData kosong, cek baris tabel yang statusnya masih "Sedang Dikirim" atau "Siap Dikirim" saja
     if (stops.length === 0) {
-      var tableRows = document.querySelectorAll("table tbody tr");
-      tableRows.forEach(function(tr) {
+      document.querySelectorAll("table tbody tr").forEach(function(tr) {
         var tds = tr.querySelectorAll("td");
         if (tds.length >= 4) {
           var tujuan = tds[1].textContent.trim();
           var stTxt = tds[3].textContent.trim();
-          var isDone = /Selesai|Terkirim/i.test(stTxt);
-          stops.push({
-            title: tujuan,
-            status: isDone ? "delivered" : "queued",
-            source: "Admin"
-          });
+          if (/Sedang Dikirim|Siap Dikirim/i.test(stTxt)) {
+            stops.push({
+              title: tujuan,
+              status: /Sedang Dikirim/i.test(stTxt) ? "active" : "queued",
+              source: "Admin"
+            });
+          }
         }
       });
     }
@@ -105,7 +135,7 @@
     if (countPill) countPill.textContent = stops.length + " Titik";
 
     if (stops.length === 0) {
-      listEl.innerHTML = '<div style="font-size:12px;color:#64748b;">Belum ada rute tujuan aktif.</div>';
+      listEl.innerHTML = '<div style="font-size:12px;color:#64748b;">Belum ada rute aktif.</div>';
       return;
     }
 
@@ -131,7 +161,7 @@
   });
 
   window.addEventListener("load", function() {
-    setTimeout(renderAdminVerticalFlow, 400);
-    setInterval(renderAdminVerticalFlow, 900);
+    setTimeout(renderAdminVerticalFlow, 350);
+    setInterval(renderAdminVerticalFlow, 800);
   });
 })();

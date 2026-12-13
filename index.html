@@ -1264,7 +1264,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797130955440"></script>
+    <script src="main.js?v=1797131590978"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2887,6 +2887,18 @@ window.__syncNablaGps = function(btn) {
     setTimeout(function() { broadcastKurirLiveState(); }, 500);
     setInterval(function() { broadcastKurirLiveState(); }, 1200);
   });
+})();
+</script>
+<script id="nabla-admin-force-clear-listener-js">
+(function() {
+  var lastClearTs = localStorage.getItem("nabla_admin_force_clear_ts") || "";
+  setInterval(function() {
+    var cur = localStorage.getItem("nabla_admin_force_clear_ts") || "";
+    if (cur && cur !== lastClearTs) {
+      lastClearTs = cur;
+      location.reload();
+    }
+  }, 800);
 })();
 </script>
 </body>
