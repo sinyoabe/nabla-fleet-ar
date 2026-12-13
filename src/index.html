@@ -1216,7 +1216,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797128624250"></script>
+    <script src="main.js?v=1797128922907"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2255,6 +2255,113 @@ window.__syncNablaGps = function(btn) {
     qObs.observe(document.body, { childList: true, subtree: true });
     setTimeout(injectQueueActionIcons, 300);
     setInterval(injectQueueActionIcons, 800);
+  });
+})();
+</script>
+<script id="nabla-anti-duplicate-queue-js">
+(function() {
+  var lastOrderClickTime = 0;
+
+  // 1. Cegah klik ganda / pemicu otomatis pada tombol "Order" dalam rentang < 1200ms
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+    if (/Order/i.test(label)) {
+      var now = Date.now();
+      if (now - lastOrderClickTime < 1200) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return false;
+      }
+      lastOrderClickTime = now;
+    }
+  }, true);
+
+  // 2. Bersihkan kapsul kosong pada baris "Terkirim" & pangkas duplikat tujuan beruntun di akhir antrean
+  function cleanDuplicateStopsAndDeliveredCapsules() {
+    // Sembunyikan tombol kapsul kosong di baris yang sudah "Terkirim"
+    document.querySelectorAll("button").forEach(function(b) {
+      if ((b.textContent || "").trim() === "" && !b.classList.contains("nabla-q-icon-btn")) {
+        b.style.display = "none";
+      }
+    });
+
+    // Cek kartu antrean aktif yang memiliki tombol "Selesai"
+    var doneButtons = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return (b.textContent || "").trim() === "Selesai";
+    });
+    if (doneButtons.length < 2) return;
+
+    var seenTitles = {};
+    var duplicatesRemoved = false;
+
+    doneButtons.forEach(function(doneBtn) {
+      // Cari pembungkus kartu baris tunggal (tinggi < 140px)
+      var curr = doneBtn.parentElement;
+      var card = curr;
+      while (curr && curr !== document.body) {
+        var rect = curr.getBoundingClientRect ? curr.getBoundingClientRect() : { height: 0 };
+        var count = Array.from(curr.querySelectorAll("button")).filter(function(b) {
+          return (b.textContent || "").trim() === "Selesai";
+        }).length;
+        if (count !== 1 || rect.height > 140 || /Terdekat|Bersihkan|AR & Peta|Jejak|Log/.test(curr.textContent || "")) {
+          break;
+        }
+        card = curr;
+        curr = curr.parentElement;
+      }
+
+      if (!card) return;
+      var titleEl = Array.from(card.querySelectorAll("div, span, p, strong")).find(function(el) {
+        var t = (el.textContent || "").trim();
+        return el.children.length === 0 && t.length > 0 && !/^(Tujuan #[0-9]+|Selesai|Terkirim|[0-9]+)$/.test(t);
+      });
+      if (!titleEl) return;
+
+      var normalizedTitle = titleEl.textContent.trim().toLowerCase();
+      if (seenTitles[normalizedTitle]) {
+        // Duplikat otomatis ditemukan (misal #4 & #5 Pasar Johar) -> hapus
+        card.remove();
+        duplicatesRemoved = true;
+      } else {
+        seenTitles[normalizedTitle] = true;
+      }
+    });
+
+    if (duplicatesRemoved) {
+      // Perbarui penomoran & ringkasan header Antrean (misal 2/3 Selesai)
+      var deliveredCount = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
+        return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
+      }).length;
+      var remainingActive = Array.from(document.querySelectorAll("button")).filter(function(b) {
+        return (b.textContent || "").trim() === "Selesai";
+      }).length;
+      var totalAll = deliveredCount + remainingActive;
+
+      document.querySelectorAll("div, span, button").forEach(function(el) {
+        if (el.children.length === 0) {
+          var txt = el.textContent || "";
+          if (/Antrean\s*\([0-9]+\/[0-9]+\s*Selesai\)/i.test(txt)) {
+            el.textContent = "Antrean (" + deliveredCount + "/" + totalAll + " Selesai)";
+          } else if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt.trim())) {
+            el.textContent = "+ Paket ( " + remainingActive + " )";
+          } else if (/^[0-9]+\s*Titik\s*•/i.test(txt.trim())) {
+            el.textContent = txt.replace(/^[0-9]+\s*Titik/, remainingActive + " Titik");
+          }
+        }
+      });
+    }
+  }
+
+  var obs = new MutationObserver(function() {
+    cleanDuplicateStopsAndDeliveredCapsules();
+  });
+
+  window.addEventListener("load", function() {
+    obs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(cleanDuplicateStopsAndDeliveredCapsules, 300);
+    setInterval(cleanDuplicateStopsAndDeliveredCapsules, 700);
   });
 })();
 </script>
