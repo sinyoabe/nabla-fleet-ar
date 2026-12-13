@@ -1283,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797132972747"></script>
+    <script src="main.js?v=1797133370051"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2989,33 +2989,57 @@ window.__syncNablaGps = function(btn) {
       return el.children.length === 0 && /Terima Pengiriman Ini?/i.test((el.textContent || "").trim());
     });
     if (!modalTitle) return;
-
     var modalBox = modalTitle.parentElement;
     while (modalBox && modalBox !== document.body && modalBox.querySelectorAll("button").length < 2) {
       modalBox = modalBox.parentElement;
     }
     if (!modalBox || modalBox === document.body) return;
-
     var btns = Array.from(modalBox.querySelectorAll("button"));
     if (btns.length >= 2) {
-      if ((btns[0].textContent || "").trim() !== "Tolak Order") {
-        btns[0].textContent = "Tolak Order";
-      }
-      if ((btns[1].textContent || "").trim() !== "Terima Order") {
-        btns[1].textContent = "Terima Order";
-      }
+      if ((btns[0].textContent || "").trim() !== "Tolak Order") btns[0].textContent = "Tolak Order";
+      if ((btns[1].textContent || "").trim() !== "Terima Order") btns[1].textContent = "Terima Order";
+    }
+  }
+
+  function pruneGhostMapPins() {
+    var deliveredCount = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
+    }).length;
+    var activeCount = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return (b.textContent || "").trim() === "Selesai";
+    }).length;
+    var maxAllowedPin = deliveredCount + activeCount;
+
+    if (maxAllowedPin > 0 && typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
+      map.eachLayer(function(layer) {
+        if (!layer || typeof layer.getLatLng !== "function") return;
+        var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
+        var m = html.match(/>\s*([1-9][0-9]*)\s*</);
+        if (m && parseInt(m[1], 10) > maxAllowedPin) {
+          map.removeLayer(layer);
+        }
+      });
+    }
+
+    if (activeCount > 0) {
+      document.querySelectorAll("button, span, div").forEach(function(el) {
+        if (el.children.length === 0) {
+          var txt = (el.textContent || "").trim();
+          if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt)) {
+            var exact = "+ Paket ( " + activeCount + " )";
+            if (txt !== exact) el.textContent = exact;
+          }
+        }
+      });
     }
   }
 
   function mountLoginGateway() {
     if (document.getElementById("nabla-login-gateway")) return;
-
     var alreadyLoggedIn = sessionStorage.getItem("nabla_session_logged_in");
     var overlay = document.createElement("div");
     overlay.id = "nabla-login-gateway";
-    if (alreadyLoggedIn === "1") {
-      overlay.classList.add("is-hidden");
-    }
+    if (alreadyLoggedIn === "1") overlay.classList.add("is-hidden");
 
     overlay.innerHTML =
       '<div class="nabla-login-card">' +
@@ -3052,9 +3076,7 @@ window.__syncNablaGps = function(btn) {
       var onlineBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
         return /^(Offline|Online)$/i.test((b.textContent || "").trim());
       });
-      if (onlineBtn && /^Offline$/i.test(onlineBtn.textContent.trim())) {
-        onlineBtn.click();
-      }
+      if (onlineBtn && /^Offline$/i.test(onlineBtn.textContent.trim())) onlineBtn.click();
     };
 
     document.getElementById("nabla-btn-login-admin").onclick = function() {
@@ -3066,7 +3088,7 @@ window.__syncNablaGps = function(btn) {
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest("button");
     if (!btn) return;
-    if (/Kirims*Sekarang/i.test((btn.textContent || "").trim())) {
+    if (/Kirim\s*Sekarang/i.test((btn.textContent || "").trim())) {
       try {
         localStorage.setItem("nabla_kurir_confirmed_dispatch", JSON.stringify({
           status: "DALAM_PENGIRIMAN",
@@ -3077,16 +3099,18 @@ window.__syncNablaGps = function(btn) {
     }
   }, true);
 
-  var obs = new MutationObserver(fixIncomingOrderModalButtons);
   window.addEventListener("DOMContentLoaded", function() {
     mountLoginGateway();
     fixIncomingOrderModalButtons();
-    obs.observe(document.body, { childList: true, subtree: true });
   });
   window.addEventListener("load", function() {
     mountLoginGateway();
     fixIncomingOrderModalButtons();
-    setInterval(fixIncomingOrderModalButtons, 400);
+    pruneGhostMapPins();
+    setInterval(function() {
+      fixIncomingOrderModalButtons();
+      pruneGhostMapPins();
+    }, 450);
   });
 })();
 </script>
