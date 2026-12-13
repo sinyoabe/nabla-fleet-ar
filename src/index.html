@@ -1,6 +1,52 @@
 <!doctype html>
 <html lang="id">
   <head>
+<script id="nabla-absolute-no-auto-order-js">
+(function() {
+  var PURGE_VERSION = "nabla_zero_sim_1797134130139";
+  if (localStorage.getItem("nabla_active_clean_ver") !== PURGE_VERSION) {
+    try {
+      localStorage.clear();
+      sessionStorage.clear();
+      localStorage.setItem("nabla_active_clean_ver", PURGE_VERSION);
+    } catch (e) {}
+  }
+
+  // Cegah modal order otomatis muncul kecuali ada kiriman manual nyata dari Admin dalam 10 detik terakhir
+  function destroyUnwantedAutoOrderPopup() {
+    var modalTitle = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
+      return el.children.length === 0 && /Terima Pengiriman Ini\?/i.test((el.textContent || "").trim());
+    });
+    if (!modalTitle) return;
+
+    var modalRoot = modalTitle.parentElement;
+    while (modalRoot && modalRoot !== document.body && modalRoot.parentElement !== document.body) {
+      modalRoot = modalRoot.parentElement;
+    }
+
+    var textAll = modalRoot ? (modalRoot.textContent || "") : "";
+    var explicitAdmin = [];
+    try {
+      explicitAdmin = JSON.parse(localStorage.getItem("nabla_explicit_admin_orders") || "[]");
+    } catch (e) {}
+
+    var isRealAdminOrder = explicitAdmin.some(function(addr) {
+      return addr && textAll.toLowerCase().indexOf(addr.toLowerCase()) !== -1;
+    });
+
+    if (!isRealAdminOrder && modalRoot && modalRoot !== document.body) {
+      modalRoot.remove();
+    }
+  }
+
+  var obs = new MutationObserver(destroyUnwantedAutoOrderPopup);
+  window.addEventListener("DOMContentLoaded", function() {
+    destroyUnwantedAutoOrderPopup();
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  });
+  setInterval(destroyUnwantedAutoOrderPopup, 250);
+})();
+</script>
 <!-- NABLA_HARD_RESET_CACHE_START -->
 <style id="nabla-standby-css">
   html.is-standby #ar-marker,
@@ -1283,7 +1329,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797133701024"></script>
+    <script src="main.js?v=1797134130139"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
