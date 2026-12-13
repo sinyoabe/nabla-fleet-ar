@@ -753,7 +753,7 @@ function receiveAdminOffer(order) {
     <div><b>Tujuan:</b> ${order.title} (${formatShortDistance(distMeters)})</div>
     <div style="color:#64748b; font-size:0.69rem;">${order.subtitle || ""} ${order.note ? `• <i>${order.note}</i>` : ""}</div>
   `;
-  document.getElementById("incoming-offer-card").style.display = "flex";
+  document.getElementById("incoming-offer-card").style.display = "none";
   speakIndonesian(`Tawaran pengiriman baru masuk menuju ${order.title}.`, true);
 }
 
