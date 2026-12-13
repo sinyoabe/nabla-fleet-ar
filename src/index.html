@@ -1103,7 +1103,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797126698421"></script>
+    <script src="main.js?v=1797126933360"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1575,7 +1575,6 @@ window.__syncNablaGps = function(btn) {
     return Math.abs(a.lat - b.lat) < 0.00005 && Math.abs(a.lng - b.lng) < 0.00005;
   }
 
-  // Ambil target pengiriman aktif berikutnya (prioritas pin tujuan #1 yang belum selesai di peta)
   function resolveNextDeliveryTarget(courierLL) {
     if (typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
       var targetMarkers = [];
@@ -1643,37 +1642,9 @@ window.__syncNablaGps = function(btn) {
       nablaPinMarker.setLatLng([pos.lat, pos.lng]);
       if (!map.hasLayer(nablaPinMarker)) nablaPinMarker.addTo(map);
     }
-
-    // Jika sudah ada tujuan aktif (misal "Tujuan #1: Pasar Jangli"), selaraskan badge "Standby" menjadi "Siap" di semua mode
-    if (isTargetMode) {
-      document.querySelectorAll("span, div, button").forEach(function(el) {
-        if (el.children.length === 0 && (el.textContent || "").trim() === "Standby") {
-          el.textContent = "Siap";
-        }
-      });
-
-      // Hitung estimasi jarak & waktu dari posisi kurir ke target aktif jika HUD masih "-- mnt • -- m"
-      if (courierLL) {
-        var R = 6371000;
-        var dLat = (pos.lat - courierLL.lat) * Math.PI / 180;
-        var dLng = (pos.lng - courierLL.lng) * Math.PI / 180;
-        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                Math.cos(courierLL.lat * Math.PI / 180) * Math.cos(pos.lat * Math.PI / 180) *
-                Math.sin(dLng / 2) * Math.sin(dLng / 2);
-        var distM = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25);
-        var durMin = Math.max(1, Math.round(distM / 450));
-        var distLabel = distM >= 1000 ? (distM / 1000).toFixed(1) + " km" : distM + " m";
-
-        document.querySelectorAll("span, div").forEach(function(el) {
-          if (el.children.length === 0 && /--\s*mnt\s*•\s*--\s*m/i.test(el.textContent || "")) {
-            el.textContent = durMin + " mnt • " + distLabel;
-          }
-        });
-      }
-    }
   }
 
-  // Hubungkan tombol "+ Paket ( N )" agar langsung membuka tab Antrean yang sudah berisi daftar titik paket
+  // Hubungkan tombol "+ Paket ( N )" agar langsung membuka tab Antrean
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest("button");
     if (!btn) return;
@@ -1694,12 +1665,12 @@ window.__syncNablaGps = function(btn) {
 
   window.addEventListener("load", function() {
     setTimeout(updateNablaMapIndicator, 300);
-    setInterval(updateNablaMapIndicator, 900);
+    setInterval(updateNablaMapIndicator, 1000);
   });
 
   document.addEventListener("click", function() {
-    setTimeout(updateNablaMapIndicator, 180);
-    setTimeout(updateNablaMapIndicator, 700);
+    setTimeout(updateNablaMapIndicator, 200);
+    setTimeout(updateNablaMapIndicator, 750);
   }, true);
 })();
 </script>
