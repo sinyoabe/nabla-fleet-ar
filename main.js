@@ -338,7 +338,7 @@ document.getElementById("courier-id-select")?.addEventListener("change", () => {
 });
 
 // Dengarkan Order dari Admin yang ditujukan ke kurir ini
-function handleIncomingDispatch(order) {
+function handleIncomingDispatch(order) { return;
   if (!order) return;
   const myId = getSelectedCourierMeta().id;
   if (order.targetCourierId && order.targetCourierId !== "ALL" && order.targetCourierId !== myId) return;
@@ -1324,7 +1324,7 @@ document.getElementById("compass-slider")?.addEventListener("input", (e) => {
 const btnSim = document.getElementById("btn-simulate");
 btnSim.addEventListener("click", () => { if (hasActiveTarget) { simInterval ? stopSimulation() : startSimulation(); } });
 
-function startSimulation() {
+function startSimulation() { return;
   if (routeCoords.length < 2) return;
   if (!isDeliveryStarted) { isDeliveryStarted = true; updateSendNowButtonUI(); }
   if (simIndex >= routeCoords.length - 1) { simIndex = 0; courierPos = { lat: routeCoords[0][0], lng: routeCoords[0][1] }; }
@@ -1346,7 +1346,7 @@ function startSimulation() {
   }, 650);
 }
 
-function stopSimulation() {
+function stopSimulation() { return;
   if (simInterval) { clearInterval(simInterval); simInterval = null; }
   btnSim.innerText = "Sim";
 }
@@ -1438,7 +1438,7 @@ function calculateFallbackNav(cLat, cLng, tLat, tLng) {
   };
 }
 
-function showSimulatedHouse() {
+function showSimulatedHouse() { return;
   const video = document.getElementById("camera-feed");
   const container = document.getElementById("ar-container");
   video.style.display = "none";
@@ -1768,7 +1768,7 @@ document.getElementById("courier-chat-file-direct")?.addEventListener("change", 
 (function initLiveGpsAndCleanStandby() {
   var didStartupReset = false;
 
-  function triggerCleanStandbyIfDemo() {
+  function triggerCleanStandbyIfDemo() { return;
     if (didStartupReset) return;
     var bodyText = document.body ? document.body.innerText : "";
     var isDemoOrUnwantedInit =
