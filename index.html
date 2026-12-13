@@ -901,30 +901,6 @@ body.mode-map .ar-bottom-bar,
   }
 })();
 </script>
-<style id="nabla-login-gateway-css">
-#nabla-login-gateway {
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #311042 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999999;
-  padding: 16px;
-}
-#nabla-login-gateway.is-hidden {
-  display: none !important;
-}
-.nabla-login-card {
-  width: 100%;
-  max-width: 390px;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
-  color: #0f172a;
-}
-</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1307,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797132880322"></script>
+    <script src="main.js?v=1797132972747"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2982,8 +2958,55 @@ window.__syncNablaGps = function(btn) {
   });
 })();
 </script>
+<style id="nabla-login-gateway-css">
+#nabla-login-gateway {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #311042 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999999;
+  padding: 16px;
+}
+#nabla-login-gateway.is-hidden {
+  display: none !important;
+}
+.nabla-login-card {
+  width: 100%;
+  max-width: 390px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+  color: #0f172a;
+}
+</style>
 <script id="nabla-login-gateway-js">
 (function() {
+  function fixIncomingOrderModalButtons() {
+    var modalTitle = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
+      return el.children.length === 0 && /Terima Pengiriman Ini?/i.test((el.textContent || "").trim());
+    });
+    if (!modalTitle) return;
+
+    var modalBox = modalTitle.parentElement;
+    while (modalBox && modalBox !== document.body && modalBox.querySelectorAll("button").length < 2) {
+      modalBox = modalBox.parentElement;
+    }
+    if (!modalBox || modalBox === document.body) return;
+
+    var btns = Array.from(modalBox.querySelectorAll("button"));
+    if (btns.length >= 2) {
+      if ((btns[0].textContent || "").trim() !== "Tolak Order") {
+        btns[0].textContent = "Tolak Order";
+      }
+      if ((btns[1].textContent || "").trim() !== "Terima Order") {
+        btns[1].textContent = "Terima Order";
+      }
+    }
+  }
+
   function mountLoginGateway() {
     if (document.getElementById("nabla-login-gateway")) return;
 
@@ -3003,7 +3026,6 @@ window.__syncNablaGps = function(btn) {
             '<div style="font-size:11.5px;color:#64748b;">Masuk sebagai Kurir atau Buka Dashboard Admin</div>' +
           '</div>' +
         '</div>' +
-
         '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;">' +
           '<div style="font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">Login Armada Kurir</div>' +
           '<label style="display:block;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px;">Pilih Akun Kurir</label>' +
@@ -3014,7 +3036,6 @@ window.__syncNablaGps = function(btn) {
           '</select>' +
           '<button type="button" id="nabla-btn-login-kurir" style="width:100%;padding:10px;border-radius:9px;border:none;background:#7c3aed;color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;">Masuk Layar Kurir</button>' +
         '</div>' +
-
         '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:12px;">' +
           '<div style="font-size:11px;font-weight:800;color:#6d28d9;text-transform:uppercase;margin-bottom:6px;">Akses Pusat Kendali</div>' +
           '<button type="button" id="nabla-btn-login-admin" style="width:100%;padding:10px;border-radius:9px;border:1.5px solid #7c3aed;background:#ffffff;color:#6d28d9;font-size:13px;font-weight:800;cursor:pointer;">Masuk Dashboard Admin (Tab Baru)</button>' +
@@ -3025,12 +3046,9 @@ window.__syncNablaGps = function(btn) {
 
     document.getElementById("nabla-btn-login-kurir").onclick = function() {
       var sel = document.getElementById("nabla-login-courier-select");
-      var chosen = sel ? sel.value : "Kurir #1 - Budi";
       sessionStorage.setItem("nabla_session_logged_in", "1");
-      sessionStorage.setItem("nabla_active_courier_login", chosen);
+      sessionStorage.setItem("nabla_active_courier_login", sel ? sel.value : "Kurir #1 - Budi");
       overlay.classList.add("is-hidden");
-
-      // Pastikan status kurir langsung Online & sinkronkan pilihan kurir
       var onlineBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
         return /^(Offline|Online)$/i.test((b.textContent || "").trim());
       });
@@ -3045,12 +3063,10 @@ window.__syncNablaGps = function(btn) {
     };
   }
 
-  // Deteksi klik konfirmasi "Kirim Sekarang" dari kurir agar Admin langsung merespon "Dalam Pengiriman"
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest("button");
     if (!btn) return;
-    var label = (btn.textContent || "").trim();
-    if (/Kirims*Sekarang/i.test(label)) {
+    if (/Kirims*Sekarang/i.test((btn.textContent || "").trim())) {
       try {
         localStorage.setItem("nabla_kurir_confirmed_dispatch", JSON.stringify({
           status: "DALAM_PENGIRIMAN",
@@ -3061,8 +3077,17 @@ window.__syncNablaGps = function(btn) {
     }
   }, true);
 
-  window.addEventListener("DOMContentLoaded", mountLoginGateway);
-  window.addEventListener("load", mountLoginGateway);
+  var obs = new MutationObserver(fixIncomingOrderModalButtons);
+  window.addEventListener("DOMContentLoaded", function() {
+    mountLoginGateway();
+    fixIncomingOrderModalButtons();
+    obs.observe(document.body, { childList: true, subtree: true });
+  });
+  window.addEventListener("load", function() {
+    mountLoginGateway();
+    fixIncomingOrderModalButtons();
+    setInterval(fixIncomingOrderModalButtons, 400);
+  });
 })();
 </script>
 </body>
