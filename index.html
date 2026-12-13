@@ -329,20 +329,6 @@
 </style>
 </head>
   <body>
-<!-- NABLA_ERR_TRAP -->
-<script>
-window.addEventListener("error", function(ev) {
-  var box = document.getElementById("nabla-err-box");
-  if (!box) {
-    box = document.createElement("div");
-    box.id = "nabla-err-box";
-    box.style.cssText = "position:fixed;top:52px;left:8px;right:8px;z-index:999999;background:#fee2e2;color:#991b1b;border:1px solid #ef4444;border-radius:8px;padding:8px 10px;font:12px/1.35 monospace;word-break:break-word;";
-    document.body && document.body.appendChild(box);
-  }
-  box.textContent = "JS Error: " + (ev.message || ev.error) + " (line " + ev.lineno + ")";
-});
-</script>
-
 <!-- NABLA OPENING & LOGIN GATE -->
 <div id="nabla-auth-gate" style="position:fixed; inset:0; z-index:999999; background:radial-gradient(circle at top right, #4c1d95 0%, #1e1b4b 55%, #0f0a1f 100%); display:flex; align-items:center; justify-content:center; padding:18px; font-family:system-ui,-apple-system,sans-serif; color:#ffffff;">
   <div style="width:100%; max-width:400px; background:rgba(255,255,255,0.07); backdrop-filter:blur(16px); border:1.5px solid rgba(196,181,253,0.3); border-radius:22px; padding:26px 22px; box-shadow:0 24px 60px rgba(0,0,0,0.55);">
@@ -705,7 +691,7 @@ window.addEventListener("error", function(ev) {
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797120464098"></script>
+    <script src="main.js?v=1797120654028"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
