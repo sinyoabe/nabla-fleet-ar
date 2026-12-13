@@ -834,6 +834,54 @@ body.mode-map .ar-bottom-bar,
   outline: none;
 }
 </style>
+<style id="nabla-admin-lock-css">
+.nabla-admin-origin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #6d28d9;
+  background: #f3e8ff;
+  border: 1px solid #d8b4fe;
+  border-radius: 5px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.nabla-q-icon-btn.is-locked {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  color: #94a3b8;
+  cursor: pointer;
+}
+.nabla-q-icon-btn.is-locked:hover {
+  border-color: #f59e0b;
+  color: #d97706;
+}
+#nabla-admin-warn-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 99999;
+  padding: 16px;
+}
+#nabla-admin-warn-backdrop.is-open {
+  display: flex;
+}
+.nabla-admin-warn-card {
+  width: 100%;
+  max-width: 340px;
+  background: #ffffff;
+  border: 2px solid #f59e0b;
+  border-radius: 14px;
+  padding: 16px;
+  color: #0f172a;
+}
+</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1216,7 +1264,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797129367980"></script>
+    <script src="main.js?v=1797129972430"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2541,6 +2589,196 @@ window.__syncNablaGps = function(btn) {
   window.addEventListener("load", function() {
     setTimeout(enforceExactQueueCounts, 300);
     setInterval(enforceExactQueueCounts, 500);
+  });
+})();
+</script>
+<script id="nabla-admin-lock-js">
+(function() {
+  var LOCK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  var manualTitles = {};
+
+  function getCourierName() {
+    var btn = Array.from(document.querySelectorAll("button, span, div")).find(function(el) {
+      return el.children.length === 0 && /^Kurir #[0-9]+/i.test((el.textContent || "").trim());
+    });
+    return btn ? btn.textContent.trim() : "Kurir Aktif";
+  }
+
+  function recordAuditAttempt(actionDesc, targetTitle) {
+    try {
+      var logs = JSON.parse(localStorage.getItem("nabla_audit_security_logs") || "[]");
+      var now = new Date();
+      var ts = now.toTimeString().slice(0, 8);
+      logs.unshift({
+        time: ts,
+        courier: getCourierName(),
+        action: actionDesc,
+        target: targetTitle || "Tugas Admin"
+      });
+      localStorage.setItem("nabla_audit_security_logs", JSON.stringify(logs.slice(0, 50)));
+    } catch (e) {}
+
+    // Suntikkan juga ke daftar Log di dalam aplikasi jika tab Log sedang/pernah dirender
+    var logContainer = Array.from(document.querySelectorAll("div")).find(function(el) {
+      return /Log Aktivitas|Belum ada log/i.test(el.textContent || "") && el.children.length > 0;
+    });
+    if (logContainer) {
+      var item = document.createElement("div");
+      item.style.cssText = "font-size:11px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:6px 8px;margin-top:6px;font-weight:600;";
+      item.textContent = "[AUDIT] " + getCourierName() + " mencoba " + actionDesc + (targetTitle ? " (" + targetTitle + ")" : "") + " — Ditolak sistem.";
+      logContainer.prepend(item);
+    }
+  }
+
+  function showAdminLockWarningModal(targetTitle, actionDesc) {
+    recordAuditAttempt(actionDesc, targetTitle);
+
+    var backdrop = document.getElementById("nabla-admin-warn-backdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "nabla-admin-warn-backdrop";
+      backdrop.innerHTML =
+        '<div class="nabla-admin-warn-card" role="alertdialog" aria-modal="true">' +
+          '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">' +
+            '<div style="width:32px;height:32px;border-radius:8px;background:#fef3c7;color:#d97706;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' +
+              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+            '</div>' +
+            '<div>' +
+              '<div style="font-size:11px;font-weight:800;color:#d97706;text-transform:uppercase;letter-spacing:0.3px;">Peringatan Keamanan</div>' +
+              '<div style="font-size:14px;font-weight:800;color:#0f172a;">Tugas Terkunci oleh Admin</div>' +
+            '</div>' +
+          '</div>' +
+          '<div id="nabla-admin-warn-body" style="font-size:12.5px;color:#334155;line-height:1.45;margin-bottom:14px;">' +
+            'Anda tidak diizinkan menghapus atau membatalkan pengiriman yang belum terselesaikan. Jika terjadi kendala atau salah order, silakan <strong>hubungi Admin</strong> karena hanya Admin yang berwenang melakukan penghapusan.' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<button type="button" id="nabla-warn-close-btn" style="flex:1;padding:8px 10px;border-radius:8px;border:1.5px solid #cbd5e1;background:#ffffff;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">Mengerti</button>' +
+            '<button type="button" id="nabla-warn-chat-admin-btn" style="flex:1.2;padding:8px 10px;border-radius:8px;border:none;background:#7c3aed;color:#ffffff;font-size:12px;font-weight:700;cursor:pointer;">Hubungi Admin</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(backdrop);
+
+      document.getElementById("nabla-warn-close-btn").onclick = function() {
+        backdrop.classList.remove("is-open");
+      };
+
+      document.getElementById("nabla-warn-chat-admin-btn").onclick = function() {
+        backdrop.classList.remove("is-open");
+        // Buka tombol "Chat" di header atas agar kurir langsung terhubung ke Admin
+        var chatBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+          return /Chat/i.test((b.textContent || "").trim());
+        });
+        if (chatBtn) chatBtn.click();
+      };
+    }
+
+    backdrop.classList.add("is-open");
+  }
+
+  // Tandai tujuan yang diketik sendiri oleh kurir di kotak pencarian atas agar tetap bisa dihapus kurir
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var txt = (btn.textContent || "").trim();
+    if (/Order/i.test(txt)) {
+      var input = document.querySelector('input[placeholder*="Cari tujuan"], input[type="text"]');
+      if (input && input.value.trim()) {
+        manualTitles[input.value.trim().toLowerCase()] = true;
+      }
+    }
+  }, true);
+
+  function isAdminAssignedTitle(title) {
+    if (!title) return true;
+    var norm = title.replace(/^#[0-9]+\s*/, "").trim().toLowerCase();
+    return !manualTitles[norm];
+  }
+
+  function hasAnyActiveAdminTask() {
+    var doneButtons = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return (b.textContent || "").trim() === "Selesai";
+    });
+    if (doneButtons.length > 0) return true;
+
+    // Cek juga apakah badge "+ Paket ( N )" menunjukkan N > 0
+    var pktBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+      return /^\+?\s*Paket\s*\(\s*[1-9][0-9]*\s*\)$/i.test((b.textContent || "").trim());
+    });
+    return !!pktBtn;
+  }
+
+  // Kunci ikon tempat sampah pada baris tugas Admin menjadi ikon Gembok (🔒)
+  function enforceLocksOnQueueRows() {
+    var doneButtons = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return (b.textContent || "").trim() === "Selesai";
+    });
+
+    doneButtons.forEach(function(doneBtn) {
+      var actionWrap = doneBtn.parentElement;
+      if (!actionWrap) return;
+
+      var card = actionWrap.parentElement;
+      var titleEl = card ? Array.from(card.querySelectorAll("div, span, p, strong")).find(function(el) {
+        var t = (el.textContent || "").trim();
+        return el.children.length === 0 && t.length > 0 && !/^(Tujuan #[0-9]+|Selesai|Terkirim|Admin|[0-9]+)$/.test(t);
+      }) : null;
+      var titleText = titleEl ? titleEl.textContent.trim() : "";
+
+      if (isAdminAssignedTitle(titleText)) {
+        // Tambahkan badge kecil "Admin" pada baris tugas Admin jika belum ada
+        if (titleEl && titleEl.parentElement && !titleEl.parentElement.querySelector(".nabla-admin-origin-badge")) {
+          var badge = document.createElement("span");
+          badge.className = "nabla-admin-origin-badge";
+          badge.textContent = "Admin";
+          titleEl.parentElement.appendChild(badge);
+        }
+
+        // Ubah tombol hapus (.is-del) pada baris ini menjadi tombol Gembok terkunci
+        var delBtn = actionWrap.querySelector(".nabla-q-icon-btn.is-del");
+        if (delBtn && !delBtn.classList.contains("is-locked")) {
+          delBtn.classList.remove("is-del");
+          delBtn.classList.add("is-locked");
+          delBtn.setAttribute("aria-label", "Terkunci oleh Admin");
+          delBtn.innerHTML = LOCK_SVG;
+          delBtn.onclick = function(ev) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            showAdminLockWarningModal(titleText, "menghapus tugas (" + titleText + ")");
+            return false;
+          };
+        }
+      }
+    });
+  }
+
+  // Cegah kurir menekan tombol "× Batal" atau "Bersihkan" saat masih ada pengiriman aktif yang belum selesai
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+
+    if (/^×?\s*Batal$/i.test(label) || /Bersihkan/i.test(label)) {
+      // Cek apakah sedang berada di dalam modal Admin (jika Admin yang klik, izinkan)
+      var inAdminModal = btn.closest('[role="dialog"]') && /Admin/i.test(btn.closest('[role="dialog"]').textContent || "");
+      if (inAdminModal) return;
+
+      if (hasAnyActiveAdminTask()) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        showAdminLockWarningModal("", "membatalkan/membersihkan pengiriman aktif");
+        return false;
+      }
+    }
+  }, true);
+
+  var lockObs = new MutationObserver(function() {
+    enforceLocksOnQueueRows();
+  });
+
+  window.addEventListener("load", function() {
+    lockObs.observe(document.body, { childList: true, subtree: true });
+    setTimeout(enforceLocksOnQueueRows, 350);
+    setInterval(enforceLocksOnQueueRows, 700);
   });
 })();
 </script>
