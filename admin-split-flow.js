@@ -228,6 +228,64 @@
   });
   setInterval(checkKurirImmediateConfirmation, 600);
 
+  
+  function enforceExactKurirStopsInAdmin() {
+    try {
+      var raw = localStorage.getItem("nabla_live_kurir_flow_sync");
+      if (!raw) return;
+      var live = JSON.parse(raw);
+      if (!live || !Array.isArray(live.stops)) return;
+
+      var validStops = live.stops;
+      var activeStopsCount = validStops.filter(function(s) { return s.status !== "delivered"; }).length;
+      var deliveredStopsCount = validStops.filter(function(s) { return s.status === "delivered"; }).length;
+
+      // 1. Pangkas baris hantu "Sedang Dikirim / Siap Dikirim" di tabel bawah Admin yang melebihi daftar nyata kurir
+      var activeRows = [];
+      document.querySelectorAll("table tbody tr").forEach(function(tr) {
+        var tds = tr.querySelectorAll("td");
+        if (tds.length >= 4) {
+          var st = (tds[3].textContent || "").trim();
+          if (/Sedang Dikirim|Siap Dikirim/i.test(st)) {
+            activeRows.push(tr);
+          }
+        }
+      });
+
+      if (activeRows.length > activeStopsCount) {
+        for (var i = activeStopsCount; i < activeRows.length; i++) {
+          activeRows[i].remove();
+        }
+      }
+
+      // 2. Perbarui teks ringkasan "X Sedang Dikirim / Antrean" di kartu atas Admin agar akurat
+      document.querySelectorAll("div, span").forEach(function(el) {
+        if (el.children.length === 0) {
+          var txt = (el.textContent || "").trim();
+          if (/^[0-9]+\s+Sedang Dikirim\s*\/\s*Antrean$/i.test(txt)) {
+            var exactTxt = activeStopsCount + " Sedang Dikirim / Antrean";
+            if (txt !== exactTxt) el.textContent = exactTxt;
+          }
+        }
+      });
+
+      // 3. Hapus pin hantu bernomor > total titik nyata dari peta Admin
+      var maxPin = validStops.length;
+      if (maxPin > 0 && typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
+        map.eachLayer(function(layer) {
+          if (!layer || typeof layer.getLatLng !== "function") return;
+          var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
+          var m = html.match(/>\s*([1-9][0-9]*)\s*</);
+          if (m && parseInt(m[1], 10) > maxPin) {
+            map.removeLayer(layer);
+          }
+        });
+      }
+    } catch (e) {}
+  }
+
+  setInterval(enforceExactKurirStopsInAdmin, 350);
+
   window.addEventListener("load", function() {
     setTimeout(renderAdminVerticalFlow, 350);
     setInterval(renderAdminVerticalFlow, 800);
