@@ -380,6 +380,7 @@
   left: 0 !important;
   right: 0 !important;
   top: auto !important;
+  width: 100% !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
@@ -387,81 +388,68 @@
   box-shadow: none !important;
   border: none !important;
   padding: 0 16px !important;
-  min-height: 44px;
+  box-sizing: border-box !important;
+  min-height: 44px !important;
   pointer-events: none !important;
-  z-index: 999 !important;
+  z-index: 99990 !important;
 }
 
 #nabla-sync-msg {
-  position: absolute;
-  left: 16px;
-  bottom: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  position: absolute !important;
+  left: 16px !important;
+  bottom: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
   letter-spacing: 0.2px;
-  color: #6ee7b7;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
-  background: rgba(15, 23, 42, 0.65);
+  color: #6ee7b7 !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  background: rgba(15, 23, 42, 0.72) !important;
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  padding: 5px 12px;
-  border-radius: 999px;
+  border: 1px solid rgba(16, 185, 129, 0.45) !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
   opacity: 0;
-  transform: translateY(4px);
   pointer-events: none !important;
-  white-space: nowrap;
-  z-index: 1000;
+  white-space: nowrap !important;
+  z-index: 99995 !important;
 }
 
 #nabla-sync-msg.show-fade {
-  animation: nablaTextFadeCycle 3.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  animation: nablaTextFadeCycle 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
 @keyframes nablaTextFadeCycle {
-  0% {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  16% {
-    opacity: 1;
-    transform: translateY(0px);
-  }
-  75% {
-    opacity: 1;
-    transform: translateY(0px);
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
+  0% { opacity: 0; transform: translateY(4px); }
+  15% { opacity: 1; transform: translateY(0px); }
+  75% { opacity: 1; transform: translateY(0px); }
+  100% { opacity: 0; transform: translateY(-3px); }
 }
 
 #btn-update-lokasi {
   pointer-events: auto !important;
-  position: relative;
+  position: relative !important;
   display: inline-flex !important;
-  align-items: center;
-  justify-content: center;
+  align-items: center !important;
+  justify-content: center !important;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   padding: 6px !important;
   margin: 0 !important;
-  cursor: pointer;
+  cursor: pointer !important;
   color: #ef4444;
   filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
   transform: translate3d(0, 0, 0);
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease !important;
   animation: nablaFloatBlink 1.35s ease-in-out infinite;
-  z-index: 1005 !important;
+  z-index: 99999 !important;
 }
 
-#btn-update-lokasi svg {
-  pointer-events: none;
+#btn-update-lokasi * {
+  pointer-events: none !important;
 }
 
-/* Setelah diklik: berubah hijau dan meluncur mulus dari kiri ke pojok kanan bawah */
 #btn-update-lokasi.is-synced {
   color: #10b981 !important;
   filter: drop-shadow(0 0 9px rgba(16, 185, 129, 0.95)) !important;
@@ -691,8 +679,8 @@
           </div>
   </div>
   <span id="nabla-sync-msg" aria-live="polite">Peta sudah tersinkronkan</span>
-  <button id="btn-update-lokasi" type="button" aria-label="Sinkronkan Lokasi GPS" title="Ketuk untuk sinkronisasi lokasi GPS">
-    <svg class="nabla-tri-svg" width="32" height="32" viewBox="0 0 36 36" fill="none">
+  <button id="btn-update-lokasi" type="button" onclick="window.__syncNablaGps && window.__syncNablaGps(this)" aria-label="Sinkronkan Lokasi GPS">
+    <svg width="32" height="32" viewBox="0 0 36 36" fill="none">
       <polygon points="5,7 31,7 18,30" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
     </svg>
   </button>
@@ -856,7 +844,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797123043080"></script>
+    <script src="main.js?v=1797123163864"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1156,5 +1144,45 @@
 })();
 </script>
 <!-- NABLA_DIRECT_STANDBY_END -->
+<script id="nabla-sync-inline-js">
+window.__syncNablaGps = function(btn) {
+  btn = btn || document.getElementById("btn-update-lokasi");
+  if (btn) {
+    var bar = btn.parentElement;
+    var slideX = bar ? Math.max(120, bar.clientWidth - btn.offsetWidth - 32) : 260;
+    btn.style.setProperty("--slide-x", slideX + "px");
+    btn.classList.add("is-synced");
+  }
+
+  var msgEl = document.getElementById("nabla-sync-msg");
+  if (msgEl) {
+    msgEl.classList.remove("show-fade");
+    void msgEl.offsetWidth;
+    msgEl.classList.add("show-fade");
+  }
+
+  if ("geolocation" in navigator) {
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        var lat = pos.coords.latitude;
+        var lng = pos.coords.longitude;
+        if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
+        if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
+        if (typeof map !== "undefined" && map) {
+          map.invalidateSize(true);
+          map.setView([lat, lng], 17);
+        }
+        try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
+      },
+      function(err) {
+        if (typeof showCourierPurpleToast === "function" && err && err.code === 1) {
+          showCourierPurpleToast("Izin GPS ditolak browser.", false);
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+};
+</script>
 </body>
 </html>
