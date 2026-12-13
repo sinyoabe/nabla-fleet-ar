@@ -901,6 +901,30 @@ body.mode-map .ar-bottom-bar,
   }
 })();
 </script>
+<style id="nabla-login-gateway-css">
+#nabla-login-gateway {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #311042 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 999999;
+  padding: 16px;
+}
+#nabla-login-gateway.is-hidden {
+  display: none !important;
+}
+.nabla-login-card {
+  width: 100%;
+  max-width: 390px;
+  background: #ffffff;
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
+  color: #0f172a;
+}
+</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1283,7 +1307,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797132433199"></script>
+    <script src="main.js?v=1797132880322"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2929,7 +2953,7 @@ window.__syncNablaGps = function(btn) {
         }
       });
 
-      var inputEl = document.querySelector('input[placeholder*="Cari tujuan"], input[type="text"]');
+      var inputEl = document.querySelector('input[placeholder*="Cari tujuan"]');
       var currentDraft = typeof typingDraft === "string" ? typingDraft : (inputEl ? inputEl.value.trim() : "");
 
       localStorage.setItem("nabla_live_kurir_flow_sync", JSON.stringify({
@@ -2956,6 +2980,89 @@ window.__syncNablaGps = function(btn) {
     setTimeout(function() { broadcastKurirLiveState(); }, 400);
     setInterval(function() { broadcastKurirLiveState(); }, 1000);
   });
+})();
+</script>
+<script id="nabla-login-gateway-js">
+(function() {
+  function mountLoginGateway() {
+    if (document.getElementById("nabla-login-gateway")) return;
+
+    var alreadyLoggedIn = sessionStorage.getItem("nabla_session_logged_in");
+    var overlay = document.createElement("div");
+    overlay.id = "nabla-login-gateway";
+    if (alreadyLoggedIn === "1") {
+      overlay.classList.add("is-hidden");
+    }
+
+    overlay.innerHTML =
+      '<div class="nabla-login-card">' +
+        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">' +
+          '<div style="width:38px;height:38px;border-radius:11px;background:#7c3aed;color:#ffffff;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;">N</div>' +
+          '<div>' +
+            '<div style="font-size:16px;font-weight:800;color:#0f172a;">Nabla Fleet & Driver</div>' +
+            '<div style="font-size:11.5px;color:#64748b;">Masuk sebagai Kurir atau Buka Dashboard Admin</div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;">' +
+          '<div style="font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">Login Armada Kurir</div>' +
+          '<label style="display:block;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px;">Pilih Akun Kurir</label>' +
+          '<select id="nabla-login-courier-select" style="width:100%;padding:9px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:600;margin-bottom:10px;background:#ffffff;">' +
+            '<option value="Kurir #1 - Budi">Kurir #1 - Budi Santoso (H 4120 AB)</option>' +
+            '<option value="Kurir #2 - Rian">Kurir #2 - Rian Pratama (H 5891 XY)</option>' +
+            '<option value="Kurir #3 - Sari">Kurir #3 - Sari Dewi (H 3319 KL)</option>' +
+          '</select>' +
+          '<button type="button" id="nabla-btn-login-kurir" style="width:100%;padding:10px;border-radius:9px;border:none;background:#7c3aed;color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;">Masuk Layar Kurir</button>' +
+        '</div>' +
+
+        '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:12px;">' +
+          '<div style="font-size:11px;font-weight:800;color:#6d28d9;text-transform:uppercase;margin-bottom:6px;">Akses Pusat Kendali</div>' +
+          '<button type="button" id="nabla-btn-login-admin" style="width:100%;padding:10px;border-radius:9px;border:1.5px solid #7c3aed;background:#ffffff;color:#6d28d9;font-size:13px;font-weight:800;cursor:pointer;">Masuk Dashboard Admin (Tab Baru)</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(overlay);
+
+    document.getElementById("nabla-btn-login-kurir").onclick = function() {
+      var sel = document.getElementById("nabla-login-courier-select");
+      var chosen = sel ? sel.value : "Kurir #1 - Budi";
+      sessionStorage.setItem("nabla_session_logged_in", "1");
+      sessionStorage.setItem("nabla_active_courier_login", chosen);
+      overlay.classList.add("is-hidden");
+
+      // Pastikan status kurir langsung Online & sinkronkan pilihan kurir
+      var onlineBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+        return /^(Offline|Online)$/i.test((b.textContent || "").trim());
+      });
+      if (onlineBtn && /^Offline$/i.test(onlineBtn.textContent.trim())) {
+        onlineBtn.click();
+      }
+    };
+
+    document.getElementById("nabla-btn-login-admin").onclick = function() {
+      sessionStorage.setItem("nabla_session_logged_in", "1");
+      window.open("admin.html", "_blank");
+    };
+  }
+
+  // Deteksi klik konfirmasi "Kirim Sekarang" dari kurir agar Admin langsung merespon "Dalam Pengiriman"
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+    if (/Kirims*Sekarang/i.test(label)) {
+      try {
+        localStorage.setItem("nabla_kurir_confirmed_dispatch", JSON.stringify({
+          status: "DALAM_PENGIRIMAN",
+          confirmedAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          ts: Date.now()
+        }));
+      } catch (err) {}
+    }
+  }, true);
+
+  window.addEventListener("DOMContentLoaded", mountLoginGateway);
+  window.addEventListener("load", mountLoginGateway);
 })();
 </script>
 </body>

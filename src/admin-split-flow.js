@@ -187,6 +187,47 @@
     if (e.key === "nabla_live_kurir_flow_sync") renderAdminVerticalFlow();
   });
 
+  
+  var lastConfirmedTs = 0;
+  function checkKurirImmediateConfirmation() {
+    try {
+      var raw = localStorage.getItem("nabla_kurir_confirmed_dispatch");
+      if (!raw) return;
+      var info = JSON.parse(raw);
+      if (!info || !info.ts || info.ts === lastConfirmedTs) return;
+      lastConfirmedTs = info.ts;
+
+      // Ubah pill status kanan atas peta Admin langsung menjadi "Dalam Pengiriman"
+      document.querySelectorAll("span, div, button").forEach(function(el) {
+        if (el.children.length === 0) {
+          var t = (el.textContent || "").trim();
+          if (/Standby|Pilih Tujuan|Menuju Lokasi/i.test(t)) {
+            el.textContent = "Dalam Pengiriman (" + info.confirmedAt + ")";
+            el.style.background = "#dcfce7";
+            el.style.color = "#15803d";
+            el.style.borderColor = "#86efac";
+          }
+        }
+      });
+
+      // Tambahkan catatan respon instan di panel Log Aktivitas Admin
+      var logHeader = Array.from(document.querySelectorAll("div, h3, h4")).find(function(el) {
+        return el.children.length === 0 && /Log Aktivitas:/i.test((el.textContent || "").trim());
+      });
+      if (logHeader && logHeader.parentElement) {
+        var note = document.createElement("div");
+        note.style.cssText = "font-size:11.5px;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:6px 9px;margin-top:6px;";
+        note.textContent = "[" + info.confirmedAt + "] Kurir konfirmasi berangkat — Status: DALAM PENGIRIMAN.";
+        logHeader.parentElement.appendChild(note);
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener("storage", function(e) {
+    if (e.key === "nabla_kurir_confirmed_dispatch") checkKurirImmediateConfirmation();
+  });
+  setInterval(checkKurirImmediateConfirmation, 600);
+
   window.addEventListener("load", function() {
     setTimeout(renderAdminVerticalFlow, 350);
     setInterval(renderAdminVerticalFlow, 800);
