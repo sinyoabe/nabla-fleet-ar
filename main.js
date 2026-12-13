@@ -1928,7 +1928,7 @@ window.addEventListener("load", function() {
 
 
 (function bindDirectUpdateLokasi() {
-  const GPS_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
+  const GPS_ICON = '<span class="gps-live-dot"></span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
 
   function applyCoords(lat, lng) {
     if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
