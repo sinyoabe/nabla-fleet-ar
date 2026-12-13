@@ -680,6 +680,35 @@ body.mode-map .ar-bottom-bar,
   animation: nablaCheckWipeLoop 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 </style>
+<style id="nabla-courier-map-pin-css">
+.nabla-courier-pin-wrap {
+  background: transparent !important;
+  border: none !important;
+  pointer-events: none !important;
+  overflow: visible !important;
+}
+
+.nabla-courier-pin-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 34px;
+  height: 36px;
+  transform-origin: bottom center;
+  animation: nablaMapPinBob 1.8s ease-in-out infinite;
+  filter: drop-shadow(0 3px 6px rgba(6, 78, 59, 0.55)) drop-shadow(0 0 6px rgba(16, 185, 129, 0.85));
+}
+
+@keyframes nablaMapPinBob {
+  0%, 100% {
+    transform: translate3d(0, -4px, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1062,7 +1091,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797125241314"></script>
+    <script src="main.js?v=1797125452327"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1507,6 +1536,66 @@ window.__syncNablaGps = function(btn) {
     }
     ensureMapNablaButton();
   });
+})();
+</script>
+<script id="nabla-courier-map-pin-js">
+(function() {
+  var nablaPinMarker = null;
+
+  function updateNablaCourierPin(latlng) {
+    if (typeof L === "undefined" || typeof map === "undefined" || !map) return;
+
+    var target = latlng;
+    if (!target && typeof courierMarker !== "undefined" && courierMarker && courierMarker.getLatLng) {
+      target = courierMarker.getLatLng();
+    }
+    if (!target && typeof courierPos !== "undefined" && courierPos && typeof courierPos.lat === "number") {
+      target = [courierPos.lat, courierPos.lng];
+    }
+    if (!target) {
+      try {
+        var cached = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
+        if (cached && typeof cached.lat === "number") target = [cached.lat, cached.lng];
+      } catch (e) {}
+    }
+    if (!target) return;
+
+    if (!nablaPinMarker) {
+      var pinIcon = L.divIcon({
+        className: "nabla-courier-pin-wrap",
+        iconSize: [34, 36],
+        iconAnchor: [17, 36],
+        html: '<div class="nabla-courier-pin-inner">' +
+                '<svg width="32" height="32" viewBox="0 0 36 36" fill="none">' +
+                  '<polygon points="5,7 31,7 18,31" fill="rgba(16, 185, 129, 0.24)" stroke="#10b981" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>' +
+                '</svg>' +
+              '</div>'
+      });
+      nablaPinMarker = L.marker(target, {
+        icon: pinIcon,
+        interactive: false,
+        zIndexOffset: 900
+      }).addTo(map);
+    } else {
+      nablaPinMarker.setLatLng(target);
+      if (!map.hasLayer(nablaPinMarker)) nablaPinMarker.addTo(map);
+    }
+  }
+
+  window.__updateNablaCourierPin = updateNablaCourierPin;
+
+  // Pantau pembaruan posisi kurir secara berkala & saat tombol GPS diklik
+  window.addEventListener("load", function() {
+    setTimeout(function() { updateNablaCourierPin(); }, 400);
+    setInterval(function() { updateNablaCourierPin(); }, 1500);
+  });
+
+  document.addEventListener("click", function(e) {
+    if (e.target && (e.target.closest("#btn-update-lokasi") || e.target.closest("#btn-update-lokasi-map"))) {
+      setTimeout(function() { updateNablaCourierPin(); }, 300);
+      setTimeout(function() { updateNablaCourierPin(); }, 1500);
+    }
+  }, true);
 })();
 </script>
 </body>
