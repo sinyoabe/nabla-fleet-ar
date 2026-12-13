@@ -413,9 +413,9 @@ function setViewportMode(mode) {
   }
   setTimeout(() => map.invalidateSize(), 210);
 }
-document.getElementById("btn-mode-split").addEventListener("click", () => setViewportMode("split"));
-document.getElementById("btn-mode-ar").addEventListener("click", () => setViewportMode("ar"));
-document.getElementById("btn-mode-map").addEventListener("click", () => setViewportMode("map"));
+document.getElementById("btn-mode-split")?.addEventListener("click", () => setViewportMode("split"));
+document.getElementById("btn-mode-ar")?.addEventListener("click", () => setViewportMode("ar"));
+document.getElementById("btn-mode-map")?.addEventListener("click", () => setViewportMode("map"));
 
 function getStopDisplayTag(index, totalCount) {
   return totalCount === 1 ? "" : `Tujuan #${index + 1}`;
@@ -516,8 +516,8 @@ function startDeliveryNow() {
   broadcastFleetState();
 }
 
-document.getElementById("btn-header-send").addEventListener("click", startDeliveryNow);
-document.getElementById("btn-complete-active-stop").addEventListener("click", () => {
+document.getElementById("btn-header-send")?.addEventListener("click", startDeliveryNow);
+document.getElementById("btn-complete-active-stop")?.addEventListener("click", () => {
   if (activeStopId) {
     completeStopInQueue(activeStopId);
   } else if (hasActiveTarget) {
@@ -651,8 +651,8 @@ function startHandoverProcessAtCurrentPoint(stopObj, stopNumber) {
   broadcastFleetState();
 }
 
-document.getElementById("btn-clear-log").addEventListener("click", () => { deliveryLogs = []; saveDeliveryLogs(); });
-document.getElementById("btn-copy-log").addEventListener("click", () => {
+document.getElementById("btn-clear-log")?.addEventListener("click", () => { deliveryLogs = []; saveDeliveryLogs(); });
+document.getElementById("btn-copy-log")?.addEventListener("click", () => {
   if (!deliveryLogs.length) return;
   navigator.clipboard.writeText(deliveryLogs.slice().reverse().map(l => `[${l.time}] ${l.title} - ${l.detail}`).join("\n")).then(() => alert("Log disalin!"));
 });
@@ -752,7 +752,7 @@ function receiveAdminOffer(order) {
   speakIndonesian(`Tawaran pengiriman baru masuk menuju ${order.title}.`, true);
 }
 
-document.getElementById("btn-sim-offer").addEventListener("click", () => {
+document.getElementById("btn-sim-offer")?.addEventListener("click", () => {
   const samples = [
     { customer: "Pemesan • Kak Rina", title: "Lawang Sewu Semarang", subtitle: "Jl. Pemuda No. 160, Semarang Tengah", lat: -6.9839, lng: 110.4105, note: "Dokumen prioritas" },
     { customer: "Pemesan • Pak Hendra", title: "Stasiun Semarang Tawang", subtitle: "Jl. Taman Tawang No. 1, Semarang Utara", lat: -6.9644, lng: 110.4281, note: "Paket reguler" },
@@ -761,7 +761,7 @@ document.getElementById("btn-sim-offer").addEventListener("click", () => {
   receiveAdminOffer(samples[Math.floor(Math.random() * samples.length)]);
 });
 
-document.getElementById("btn-accept-offer").addEventListener("click", () => {
+document.getElementById("btn-accept-offer")?.addEventListener("click", () => {
   if (!pendingIncomingOffer) return;
   const accepted = pendingIncomingOffer;
   pendingIncomingOffer = null;
@@ -771,18 +771,18 @@ document.getElementById("btn-accept-offer").addEventListener("click", () => {
   addPlaceToQueue({ title: accepted.title, subtitle: accepted.subtitle, lat: accepted.lat, lng: accepted.lng }, true);
   speakIndonesian(`Order diterima. Tekan Kirim Sekarang saat siap berangkat menuju ${accepted.title}.`, true);
 });
-document.getElementById("btn-decline-offer").addEventListener("click", () => {
+document.getElementById("btn-decline-offer")?.addEventListener("click", () => {
   pendingIncomingOffer = null;
   document.getElementById("incoming-offer-card").style.display = "none";
 });
 
-document.getElementById("btn-clear-history").addEventListener("click", () => { if (confirm("Hapus arsip Jejak?")) { deliveryHistory = []; saveDeliveryHistory(); } });
-document.getElementById("btn-copy-history").addEventListener("click", () => {
+document.getElementById("btn-clear-history")?.addEventListener("click", () => { if (confirm("Hapus arsip Jejak?")) { deliveryHistory = []; saveDeliveryHistory(); } });
+document.getElementById("btn-copy-history")?.addEventListener("click", () => {
   if (!deliveryHistory.length) return;
   navigator.clipboard.writeText(deliveryHistory.map((r, i) => `Sesi #${deliveryHistory.length - i} (${r.date} ${r.finishedAt}): ` + r.stops.map(s => s.title).join(", ")).join("\n")).then(() => alert("Jejak disalin!"));
 });
-document.getElementById("btn-archive-and-ready").addEventListener("click", archiveTodayAndReadyForNextOffer);
-document.getElementById("btn-close-all-done").addEventListener("click", () => { document.getElementById("all-done-modal").style.display = "none"; });
+document.getElementById("btn-archive-and-ready")?.addEventListener("click", archiveTodayAndReadyForNextOffer);
+document.getElementById("btn-close-all-done")?.addEventListener("click", () => { document.getElementById("all-done-modal").style.display = "none"; });
 
 // --- Antrean ---
 let deliveryQueue = [];
@@ -1002,8 +1002,8 @@ function renderQueueUI() {
   });
 }
 
-document.getElementById("btn-optimize-queue").addEventListener("click", optimizeDeliveryQueue);
-document.getElementById("btn-clear-done").addEventListener("click", clearCompletedStops);
+document.getElementById("btn-optimize-queue")?.addEventListener("click", optimizeDeliveryQueue);
+document.getElementById("btn-clear-done")?.addEventListener("click", clearCompletedStops);
 
 // --- Modal Ubah Lokasi ---
 const editModal = document.getElementById("edit-location-modal");
@@ -1062,7 +1062,7 @@ editSearchInput.addEventListener("input", () => {
   }, 300);
 });
 
-document.getElementById("btn-edit-pick-map").addEventListener("click", () => { editModal.style.display = "none"; isPickingOnMapForEdit = true; alert("Klik titik baru di peta."); });
+document.getElementById("btn-edit-pick-map")?.addEventListener("click", () => { editModal.style.display = "none"; isPickingOnMapForEdit = true; alert("Klik titik baru di peta."); });
 async function applyEditedLocation(newTitle, newSubtitle, newLat, newLng) {
   if (editingTargetStopId) {
     const idx = deliveryQueue.findIndex(s => s.id === editingTargetStopId);
@@ -1078,10 +1078,10 @@ async function applyEditedLocation(newTitle, newSubtitle, newLat, newLng) {
     await selectPlace({ title: newTitle || "", subtitle: newSubtitle, lat: newLat, lng: newLng }, false);
   }
 }
-document.getElementById("btn-save-edit").addEventListener("click", async () => { if (editingDraftLat !== null) { editModal.style.display = "none"; await applyEditedLocation(editTitleInput.value.trim(), editSubtitleInput.value.trim(), editingDraftLat, editingDraftLng); } });
-document.getElementById("btn-cancel-edit").addEventListener("click", () => { editModal.style.display = "none"; });
-document.getElementById("btn-close-edit-x").addEventListener("click", () => { editModal.style.display = "none"; });
-document.getElementById("btn-edit-current-target").addEventListener("click", () => openEditLocationModal(activeStopId));
+document.getElementById("btn-save-edit")?.addEventListener("click", async () => { if (editingDraftLat !== null) { editModal.style.display = "none"; await applyEditedLocation(editTitleInput.value.trim(), editSubtitleInput.value.trim(), editingDraftLat, editingDraftLng); } });
+document.getElementById("btn-cancel-edit")?.addEventListener("click", () => { editModal.style.display = "none"; });
+document.getElementById("btn-close-edit-x")?.addEventListener("click", () => { editModal.style.display = "none"; });
+document.getElementById("btn-edit-current-target")?.addEventListener("click", () => openEditLocationModal(activeStopId));
 
 // --- Peta Leaflet & Geocoding ---
 const DEFAULT_POIS = [
@@ -1278,9 +1278,9 @@ addressInput.addEventListener("input", () => {
 });
 
 btnClearInput.addEventListener("click", () => { addressInput.value = ""; btnClearInput.style.display = "none"; suggestionsBox.style.display = "none"; });
-document.getElementById("btn-cancel-target").addEventListener("click", cancelTarget);
-document.getElementById("btn-save-target").addEventListener("click", saveCurrentTargetToDirectory);
-document.getElementById("btn-add-current-queue").addEventListener("click", () => {
+document.getElementById("btn-cancel-target")?.addEventListener("click", cancelTarget);
+document.getElementById("btn-save-target")?.addEventListener("click", saveCurrentTargetToDirectory);
+document.getElementById("btn-add-current-queue")?.addEventListener("click", () => {
   if (!hasActiveTarget || !targetPos) return;
   const full = document.getElementById("target-address-text").innerText;
   const parts = full.split(",");
@@ -1293,9 +1293,9 @@ async function executeSearch() {
   const places = await fetchSmartPlaces(query);
   if (places.length) { isDeliveryStarted = false; await selectPlace(places[0], false); }
 }
-document.getElementById("btn-search").addEventListener("click", executeSearch);
+document.getElementById("btn-search")?.addEventListener("click", executeSearch);
 addressInput.addEventListener("keydown", (e) => { if (e.key === "Enter") executeSearch(); });
-document.getElementById("btn-fit").addEventListener("click", fitMapToRoute);
+document.getElementById("btn-fit")?.addEventListener("click", fitMapToRoute);
 
 map.on("click", async (e) => {
   stopSimulation();
@@ -1310,7 +1310,7 @@ map.on("click", async (e) => {
 });
 
 // --- Simulasi & Kompas ---
-document.getElementById("compass-slider").addEventListener("input", (e) => {
+document.getElementById("compass-slider")?.addEventListener("input", (e) => {
   deviceHeading = Number(e.target.value);
   document.getElementById("heading-val").innerText = deviceHeading;
   updateArrowPosition();
@@ -1501,7 +1501,7 @@ function updateArrowPosition() {
   
 }
 
-document.getElementById("btn-compass").addEventListener("click", () => {
+document.getElementById("btn-compass")?.addEventListener("click", () => {
   window.addEventListener("deviceorientationabsolute", (e) => {
     if (e.alpha !== null) {
       deviceHeading = Math.round(360 - e.alpha);
