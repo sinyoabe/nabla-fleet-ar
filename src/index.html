@@ -382,7 +382,7 @@
   top: auto !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: flex-start !important;
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
@@ -392,8 +392,55 @@
   z-index: 50 !important;
 }
 
+#nabla-sync-msg {
+  position: absolute;
+  left: 16px;
+  bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  color: #6ee7b7;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 5px 12px;
+  border-radius: 999px;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 52;
+}
+
+#nabla-sync-msg.show-fade {
+  animation: nablaTextFadeCycle 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes nablaTextFadeCycle {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
 #btn-update-lokasi {
   pointer-events: auto;
+  position: relative;
+  left: 0;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
@@ -405,8 +452,7 @@
   cursor: pointer;
   color: #ef4444;
   filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
-  transform: translateX(0);
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease;
+  transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease;
   animation: nablaFloatBlink 1.35s ease-in-out infinite;
   z-index: 55;
 }
@@ -415,18 +461,12 @@
   scale: 0.9;
 }
 
-/* Status setelah diklik: berubah hijau & bergeser ke pojok kanan bawah */
+/* Setelah diklik: berubah hijau dan meluncur mulus dari kiri ke pojok kanan bawah */
 #btn-update-lokasi.is-synced {
   color: #10b981;
   filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.9));
   animation: none !important;
-  transform: translateX(calc(50vw - 44px));
-}
-
-@media (min-width: 480px) {
-  #btn-update-lokasi.is-synced {
-    transform: translateX(155px);
-  }
+  left: calc(100% - 40px);
 }
 
 @keyframes nablaFloatBlink {
@@ -650,8 +690,9 @@
             <button class="btn-ar-mini" id="btn-fit" style="background:#334155;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
           </div>
   </div>
+  <span id="nabla-sync-msg" aria-live="polite">Peta sudah tersinkronkan</span>
   <button id="btn-update-lokasi" type="button" aria-label="Sinkronkan Lokasi GPS" title="Ketuk untuk sinkronisasi lokasi GPS">
-    <svg class="nabla-tri-svg" width="34" height="34" viewBox="0 0 36 36" fill="none">
+    <svg class="nabla-tri-svg" width="32" height="32" viewBox="0 0 36 36" fill="none">
       <polygon points="5,7 31,7 18,30" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>
     </svg>
   </button>
@@ -815,7 +856,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797122700037"></script>
+    <script src="main.js?v=1797122926710"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
