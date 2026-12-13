@@ -338,7 +338,7 @@ document.getElementById("courier-id-select")?.addEventListener("change", () => {
 });
 
 // Dengarkan Order dari Admin yang ditujukan ke kurir ini
-function handleIncomingDispatch(order) { return;
+function handleIncomingDispatch(order) { return; return;
   if (!order) return;
   const myId = getSelectedCourierMeta().id;
   if (order.targetCourierId && order.targetCourierId !== "ALL" && order.targetCourierId !== myId) return;

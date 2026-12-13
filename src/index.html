@@ -1283,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797136752275"></script>
+    <script src="main.js?v=1797136951869"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -3071,26 +3071,21 @@ window.__syncNablaGps = function(btn) {
   });
 })();
 </script>
-<style id="nabla-kill-ghost-modal-css">
-  /* Pastikan layar selalu bersih setelah semua tugas selesai */
-  body.modal-open { overflow: auto !important; }
-</style>
 <script id="nabla-kill-ghost-modal-js">
 (function() {
-  function purgeGhostOrderOverlay() {
-    var nodes = document.querySelectorAll("div, p, h2, h3, span");
-    for (var i = 0; i < nodes.length; i++) {
-      var el = nodes[i];
+  function nukeOrderMasukModal() {
+    var all = document.getElementsByTagName("*");
+    for (var i = all.length - 1; i >= 0; i--) {
+      var el = all[i];
       if (el.children.length === 0) {
-        var t = (el.textContent || "").trim();
-        if (/^(ORDER MASUK BARU|Terima Pengiriman Ini?|DISABLED_SIM_ORDER_MODAL)$/i.test(t)) {
-          var box = el.parentElement;
-          while (box && box !== document.body && box.parentElement !== document.body) {
-            box = box.parentElement;
+        var txt = (el.textContent || "").trim();
+        if (/ORDER MASUK BARU|Terima Pengiriman Ini|Konfirmasi sebelum memulai perjalanan/i.test(txt)) {
+          var overlay = el.parentElement;
+          while (overlay && overlay !== document.body && overlay.parentElement !== document.body) {
+            overlay = overlay.parentElement;
           }
-          if (box && box !== document.body) {
-            box.style.display = "none";
-            box.remove();
+          if (overlay && overlay !== document.body) {
+            overlay.remove();
           }
         }
       }
@@ -3098,12 +3093,13 @@ window.__syncNablaGps = function(btn) {
   }
 
   document.addEventListener("click", function() {
-    setTimeout(purgeGhostOrderOverlay, 10);
-    setTimeout(purgeGhostOrderOverlay, 100);
-    setTimeout(purgeGhostOrderOverlay, 350);
+    nukeOrderMasukModal();
+    setTimeout(nukeOrderMasukModal, 50);
+    setTimeout(nukeOrderMasukModal, 250);
   }, true);
 
-  window.addEventListener("load", purgeGhostOrderOverlay);
+  window.addEventListener("DOMContentLoaded", nukeOrderMasukModal);
+  window.addEventListener("load", nukeOrderMasukModal);
 })();
 </script>
 </body>
