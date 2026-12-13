@@ -437,6 +437,7 @@
   100% { opacity: 0; transform: translateY(-3px); }
 }
 
+/* State 1: Merah (belum tersinkron) */
 #btn-update-lokasi {
   pointer-events: auto !important;
   position: relative !important;
@@ -452,7 +453,7 @@
   color: #ef4444;
   filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
   transform: translate3d(0, 0, 0);
-  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease !important;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease, filter 0.3s ease !important;
   animation: nablaFloatBlink 1.35s ease-in-out infinite;
   z-index: 99999 !important;
 }
@@ -461,11 +462,30 @@
   pointer-events: none !important;
 }
 
+#btn-update-lokasi .nabla-check {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  opacity: 0;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.25s, opacity 0.25s ease 0.25s;
+}
+
+/* State 2: Kuning Amber denyut cepat (sedang mengunci satelit GPS) */
+#btn-update-lokasi.is-locking {
+  color: #f59e0b !important;
+  animation: nablaAmberLockPulse 0.65s ease-in-out infinite !important;
+}
+
+/* State 3: Hijau + Centang + Geser Kanan (GPS terkunci & peta tersinkron) */
 #btn-update-lokasi.is-synced {
   color: #10b981 !important;
   filter: drop-shadow(0 0 9px rgba(16, 185, 129, 0.95)) !important;
   animation: none !important;
   transform: translate3d(var(--slide-x, 260px), 0, 0) !important;
+}
+
+#btn-update-lokasi.is-synced .nabla-check {
+  stroke-dashoffset: 0 !important;
+  opacity: 1 !important;
 }
 
 @keyframes nablaFloatBlink {
@@ -478,6 +498,19 @@
     transform: translate3d(0, -7px, 0);
     opacity: 0.32;
     filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.3));
+  }
+}
+
+@keyframes nablaAmberLockPulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.95));
+  }
+  50% {
+    transform: translate3d(0, 0, 0) scale(1.16);
+    opacity: 0.55;
+    filter: drop-shadow(0 0 4px rgba(245, 158, 11, 0.45));
   }
 }
 </style>
@@ -856,7 +889,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797123587029"></script>
+    <script src="main.js?v=1797123839350"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1160,10 +1193,27 @@
 window.__syncNablaGps = function(btn) {
   btn = btn || document.getElementById("btn-update-lokasi");
 
-  function completeSuccessAnimation() {
+  // Tahap 2: Masuk mode kuning (sedang mengunci GPS)
+  if (btn) {
+    btn.classList.remove("is-synced");
+    btn.style.removeProperty("--slide-x");
+    btn.classList.add("is-locking");
+  }
+
+  function completeSync(lat, lng) {
+    if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
+    if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
+    if (typeof map !== "undefined" && map) {
+      map.invalidateSize(true);
+      map.setView([lat, lng], 17);
+    }
+    try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
+
+    // Tahap 3: Masuk mode hijau + centang + geser kanan + teks fade-in/out
     if (btn) {
       var bar = btn.parentElement;
       var slideX = bar ? Math.max(120, bar.clientWidth - btn.offsetWidth - 32) : 260;
+      btn.classList.remove("is-locking");
       btn.style.setProperty("--slide-x", slideX + "px");
       btn.classList.add("is-synced");
     }
@@ -1175,54 +1225,42 @@ window.__syncNablaGps = function(btn) {
     }
   }
 
-  function onGpsSuccess(pos) {
-    var lat = pos.coords.latitude;
-    var lng = pos.coords.longitude;
-    if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
-    if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
-    if (typeof map !== "undefined" && map) {
-      map.invalidateSize(true);
-      map.setView([lat, lng], 17);
-    }
-    try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
-    completeSuccessAnimation();
-  }
-
-  function onGpsError(err, triedLowAccuracy) {
-    if (!triedLowAccuracy && err && err.code !== 1) {
-      // Coba fallback Wi-Fi / jaringan jika GPS presisi tinggi timeout (sering terjadi di laptop/dalam ruangan)
+  function handleError(err, triedFallback) {
+    if (!triedFallback && err && err.code !== 1) {
       navigator.geolocation.getCurrentPosition(
-        onGpsSuccess,
-        function(err2) { onGpsError(err2, true); },
+        function(pos2) { completeSync(pos2.coords.latitude, pos2.coords.longitude); },
+        function(err2) { handleError(err2, true); },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
       );
       return;
     }
 
+    // Kembalikan ke status merah jika izin ditolak atau GPS gagal total
     if (btn) {
-      btn.classList.remove("is-synced");
+      btn.classList.remove("is-locking", "is-synced");
       btn.style.removeProperty("--slide-x");
     }
-
     if (typeof showCourierPurpleToast === "function") {
       if (err && err.code === 1) {
-        showCourierPurpleToast("Izin GPS diblokir. Klik ikon gembok di kiri URL -> Lokasi -> Izinkan.", false);
+        showCourierPurpleToast("Izin GPS diblokir. Aktifkan izin lokasi di browser/perangkat.", false);
       } else {
-        showCourierPurpleToast("Sinyal GPS belum terkunci. Pastikan GPS HP/PC aktif.", false);
+        showCourierPurpleToast("Sinyal GPS belum terkunci. Coba ketuk segitiga Nabla lagi.", false);
       }
     }
   }
 
   if (!("geolocation" in navigator)) {
-    if (typeof showCourierPurpleToast === "function") {
-      showCourierPurpleToast("Browser tidak mendukung fitur GPS.", false);
-    }
+    if (btn) btn.classList.remove("is-locking");
     return;
   }
 
   navigator.geolocation.getCurrentPosition(
-    onGpsSuccess,
-    function(err) { onGpsError(err, false); },
+    function(pos) {
+      completeSync(pos.coords.latitude, pos.coords.longitude);
+    },
+    function(err) {
+      handleError(err, false);
+    },
     { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
   );
 };
