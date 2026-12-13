@@ -1923,3 +1923,102 @@ window.addEventListener("load", function() {
     if (btn) requestFreshGps(true);
   }, true);
 })();
+
+(function setupLessIsMoreUpdateLokasi() {
+  const GPS_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
+
+  function applyNewCoords(lat, lng, zoomLevel) {
+    if (typeof lat !== "number" || typeof lng !== "number" || isNaN(lat) || isNaN(lng)) return;
+    if (typeof courierPos !== "undefined") {
+      courierPos = { lat: lat, lng: lng };
+    }
+    if (typeof courierMarker !== "undefined" && courierMarker && typeof courierMarker.setLatLng === "function") {
+      courierMarker.setLatLng([lat, lng]);
+    }
+    if (typeof map !== "undefined" && map && typeof map.setView === "function") {
+      map.invalidateSize(true);
+      map.setView([lat, lng], zoomLevel || 17);
+    }
+    try {
+      localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng }));
+    } catch (e) {}
+  }
+
+  function triggerUpdateLokasi(btn, silent) {
+    if (!("geolocation" in navigator)) {
+      if (!silent && typeof showCourierPurpleToast === "function") {
+        showCourierPurpleToast("Perangkat tidak mendukung GPS", false);
+      }
+      return;
+    }
+
+    if (btn) {
+      btn.setAttribute("data-loading", "true");
+      btn.innerHTML = GPS_ICON_SVG + '<span>Mencari GPS...</span>';
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      function(pos) {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        applyNewCoords(lat, lng, 17);
+        if (btn) {
+          btn.removeAttribute("data-loading");
+          btn.innerHTML = GPS_ICON_SVG + '<span>Update Lokasi</span>';
+        }
+        if (!silent && typeof showCourierPurpleToast === "function") {
+          showCourierPurpleToast("Lokasi diperbarui (" + lat.toFixed(5) + ", " + lng.toFixed(5) + ")", false);
+        }
+      },
+      function(err) {
+        if (btn) {
+          btn.removeAttribute("data-loading");
+          btn.innerHTML = GPS_ICON_SVG + '<span>Update Lokasi</span>';
+        }
+        if (!silent && typeof showCourierPurpleToast === "function") {
+          const msg = (err && err.code === 1)
+            ? "Izin lokasi ditolak. Aktifkan GPS di pengaturan browser."
+            : "Gagal mengunci GPS, coba lagi di area terbuka.";
+          showCourierPurpleToast(msg, false);
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+
+  function mountUpdateLokasiButton() {
+    const simEl = document.getElementById("btn-sim") || document.getElementById("btn-sim-mode") || document.querySelector("input[type='range']");
+    const bar = simEl ? simEl.parentElement : null;
+    if (!bar) return;
+
+    Array.from(bar.children).forEach(function(child) {
+      if (child.id !== "btn-update-lokasi") {
+        child.style.setProperty("display", "none", "important");
+      }
+    });
+
+    bar.style.display = "flex";
+    bar.style.justifyContent = "center";
+    bar.style.alignItems = "center";
+
+    let btn = document.getElementById("btn-update-lokasi");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "btn-update-lokasi";
+      btn.type = "button";
+      btn.innerHTML = GPS_ICON_SVG + '<span>Update Lokasi</span>';
+      btn.addEventListener("click", function() {
+        triggerUpdateLokasi(btn, false);
+      });
+      bar.appendChild(btn);
+    }
+
+    triggerUpdateLokasi(null, true);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mountUpdateLokasiButton);
+  } else {
+    setTimeout(mountUpdateLokasiButton, 100);
+  }
+})();

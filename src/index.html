@@ -327,6 +327,50 @@
     gap: 5px;
   }
 </style>
+<style id="less-is-more-gps-css">
+/* === LESS IS MORE: GANTI SIM, KOMPAS & SLIDER DENGAN TOMBOL UPDATE LOKASI === */
+#btn-sim,
+#btn-sim-mode,
+#btn-compass,
+#btn-compass-mode,
+#heading-slider,
+#cam-heading-slider,
+#btn-recenter,
+#btn-center-gps,
+.ar-sim-controls,
+.ar-bottom-controls > button:not(#btn-update-lokasi),
+.ar-bottom-controls > input[type="range"] {
+  display: none !important;
+}
+
+#btn-update-lokasi {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #6d28d9, #7c3aed);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  z-index: 30;
+}
+
+#btn-update-lokasi:active {
+  transform: scale(0.96);
+}
+
+#btn-update-lokasi[data-loading="true"] {
+  opacity: 0.8;
+  pointer-events: none;
+}
+</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -691,7 +735,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797121407284"></script>
+    <script src="main.js?v=1797121750105"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
