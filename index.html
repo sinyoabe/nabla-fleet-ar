@@ -572,12 +572,20 @@
 
           <div id="turn-instruction-pill">⬆️ Ikuti jalur menuju tujuan</div>
 
+<div class="ar-bottom-bar">
+  <div style="display:none !important" aria-hidden="true">
           <div class="ar-bottom-bar">
             <button class="btn-ar-mini" id="btn-simulate"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg> <span>Sim</span></button>
             <button class="btn-ar-mini" id="btn-compass" style="background:#10b981;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg> Kompas</button>
             <input type="range" id="compass-slider" min="0" max="360" value="0" />
             <button class="btn-ar-mini" id="btn-fit" style="background:#334155;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
           </div>
+  </div>
+  <button id="btn-update-lokasi" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 22px;border-radius:999px;border:1px solid rgba(255,255,255,0.3);background:linear-gradient(135deg,#6d28d9,#7c3aed);color:#fff;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(109,40,217,0.5);cursor:pointer;margin:0 auto;z-index:50;">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
+    <span>Update Lokasi</span>
+  </button>
+</div>
         </section>
 
         <!-- Peta Rute Ringkas -->
@@ -737,7 +745,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797121945510"></script>
+    <script src="main.js?v=1797122058231"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
