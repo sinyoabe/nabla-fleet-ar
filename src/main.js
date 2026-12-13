@@ -1926,113 +1926,63 @@ window.addEventListener("load", function() {
 
 
 
-(function setupLessIsMoreUpdateLokasi() {
-  const GPS_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
 
-  function applyNewCoords(lat, lng, zoomLevel) {
-    if (typeof lat !== "number" || typeof lng !== "number" || isNaN(lat) || isNaN(lng)) return;
-    if (typeof courierPos !== "undefined") {
-      courierPos = { lat: lat, lng: lng };
-    }
-    if (typeof courierMarker !== "undefined" && courierMarker && typeof courierMarker.setLatLng === "function") {
-      courierMarker.setLatLng([lat, lng]);
-    }
-    if (typeof map !== "undefined" && map && typeof map.setView === "function") {
+(function bindDirectUpdateLokasi() {
+  const GPS_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
+
+  function applyCoords(lat, lng) {
+    if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
+    if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
+    if (typeof map !== "undefined" && map) {
       map.invalidateSize(true);
-      map.setView([lat, lng], zoomLevel || 17);
+      map.setView([lat, lng], 17);
     }
-    try {
-      localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng }));
-    } catch (e) {}
+    try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
   }
 
-  function triggerUpdateLokasi(btn, silent) {
-    if (!("geolocation" in navigator)) {
-      if (!silent && typeof showCourierPurpleToast === "function") {
-        showCourierPurpleToast("Perangkat tidak mendukung GPS", false);
-      }
-      return;
-    }
-
+  function requestGps(btn, silent) {
+    if (!("geolocation" in navigator)) return;
     if (btn) {
-      btn.setAttribute("data-loading", "true");
-      btn.innerHTML = GPS_ICON_SVG + '<span>Mencari GPS...</span>';
+      btn.disabled = true;
+      btn.innerHTML = GPS_ICON + '<span>Mencari GPS...</span>';
     }
-
     navigator.geolocation.getCurrentPosition(
       function(pos) {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        applyNewCoords(lat, lng, 17);
+        applyCoords(pos.coords.latitude, pos.coords.longitude);
         if (btn) {
-          btn.removeAttribute("data-loading");
-          btn.innerHTML = GPS_ICON_SVG + '<span>Update Lokasi</span>';
+          btn.disabled = false;
+          btn.innerHTML = GPS_ICON + '<span>Update Lokasi</span>';
         }
         if (!silent && typeof showCourierPurpleToast === "function") {
-          showCourierPurpleToast("Lokasi diperbarui (" + lat.toFixed(5) + ", " + lng.toFixed(5) + ")", false);
+          showCourierPurpleToast("Lokasi diperbarui (" + pos.coords.latitude.toFixed(5) + ", " + pos.coords.longitude.toFixed(5) + ")", false);
         }
       },
       function(err) {
         if (btn) {
-          btn.removeAttribute("data-loading");
-          btn.innerHTML = GPS_ICON_SVG + '<span>Update Lokasi</span>';
+          btn.disabled = false;
+          btn.innerHTML = GPS_ICON + '<span>Update Lokasi</span>';
         }
         if (!silent && typeof showCourierPurpleToast === "function") {
-          const msg = (err && err.code === 1)
-            ? "Izin lokasi ditolak. Aktifkan GPS di pengaturan browser."
-            : "Gagal mengunci GPS, coba lagi di area terbuka.";
-          showCourierPurpleToast(msg, false);
+          showCourierPurpleToast(err && err.code === 1 ? "Izin lokasi ditolak browser." : "Gagal mengunci GPS, coba lagi.", false);
         }
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   }
 
-  function enforceCleanBar(bar) {
-    if (!bar) return;
-    bar.classList.add("ar-controls-replaced");
-    bar.style.setProperty("display", "flex", "important");
-    bar.style.setProperty("justify-content", "center", "important");
-    bar.style.setProperty("align-items", "center", "important");
-
-    Array.from(bar.children).forEach(function(child) {
-      if (child.id !== "btn-update-lokasi") {
-        child.style.setProperty("display", "none", "important");
-      }
-    });
-  }
-
-  function mountUpdateLokasiButton() {
-    const slider = document.querySelector("input[type='range']");
-    const bar = slider ? slider.parentElement : null;
-    if (!bar) return;
-
-    enforceCleanBar(bar);
-
-    let btn = document.getElementById("btn-update-lokasi");
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.id = "btn-update-lokasi";
-      btn.type = "button";
-      btn.innerHTML = GPS_ICON_SVG + '<span>Update Lokasi</span>';
-      btn.addEventListener("click", function() {
-        triggerUpdateLokasi(btn, false);
-      });
-      bar.appendChild(btn);
+  function initBtn() {
+    const btn = document.getElementById("btn-update-lokasi");
+    if (!btn) return;
+    if (btn.parentElement) {
+      btn.parentElement.style.justifyContent = "center";
     }
-
-    // Pantau perubahan DOM/style di bar bawah AR agar Sim/Kompas tidak pernah muncul kembali
-    const obs = new MutationObserver(function() {
-      enforceCleanBar(bar);
-    });
-    obs.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
-
-    triggerUpdateLokasi(null, true);
+    btn.onclick = function() { requestGps(btn, false); };
+    requestGps(null, true);
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mountUpdateLokasiButton);
+    document.addEventListener("DOMContentLoaded", initBtn);
   } else {
-    setTimeout(mountUpdateLokasiButton, 100);
+    initBtn();
   }
 })();
