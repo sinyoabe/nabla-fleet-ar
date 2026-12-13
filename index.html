@@ -387,9 +387,9 @@
   box-shadow: none !important;
   border: none !important;
   padding: 0 16px !important;
-  min-height: 40px;
-  pointer-events: none;
-  z-index: 50 !important;
+  min-height: 44px;
+  pointer-events: none !important;
+  z-index: 999 !important;
 }
 
 #nabla-sync-msg {
@@ -401,21 +401,21 @@
   letter-spacing: 0.2px;
   color: #6ee7b7;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(16, 185, 129, 0.35);
+  border: 1px solid rgba(16, 185, 129, 0.4);
   padding: 5px 12px;
   border-radius: 999px;
   opacity: 0;
   transform: translateY(4px);
-  pointer-events: none;
+  pointer-events: none !important;
   white-space: nowrap;
-  z-index: 52;
+  z-index: 1000;
 }
 
 #nabla-sync-msg.show-fade {
-  animation: nablaTextFadeCycle 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: nablaTextFadeCycle 3.5s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
 @keyframes nablaTextFadeCycle {
@@ -423,7 +423,7 @@
     opacity: 0;
     transform: translateY(4px);
   }
-  18% {
+  16% {
     opacity: 1;
     transform: translateY(0px);
   }
@@ -438,45 +438,45 @@
 }
 
 #btn-update-lokasi {
-  pointer-events: auto;
+  pointer-events: auto !important;
   position: relative;
-  left: 0;
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  padding: 4px !important;
+  padding: 6px !important;
   margin: 0 !important;
   cursor: pointer;
   color: #ef4444;
   filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
-  transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease;
+  transform: translate3d(0, 0, 0);
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease;
   animation: nablaFloatBlink 1.35s ease-in-out infinite;
-  z-index: 55;
+  z-index: 1005 !important;
 }
 
-#btn-update-lokasi:active {
-  scale: 0.9;
+#btn-update-lokasi svg {
+  pointer-events: none;
 }
 
 /* Setelah diklik: berubah hijau dan meluncur mulus dari kiri ke pojok kanan bawah */
 #btn-update-lokasi.is-synced {
-  color: #10b981;
-  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.9));
+  color: #10b981 !important;
+  filter: drop-shadow(0 0 9px rgba(16, 185, 129, 0.95)) !important;
   animation: none !important;
-  left: calc(100% - 40px);
+  transform: translate3d(var(--slide-x, 260px), 0, 0) !important;
 }
 
 @keyframes nablaFloatBlink {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translate3d(0, 0px, 0);
     opacity: 1;
     filter: drop-shadow(0 0 9px rgba(239, 68, 68, 0.95));
   }
   50% {
-    transform: translateY(-7px);
+    transform: translate3d(0, -7px, 0);
     opacity: 0.32;
     filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.3));
   }
@@ -856,7 +856,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797122926710"></script>
+    <script src="main.js?v=1797123043080"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
