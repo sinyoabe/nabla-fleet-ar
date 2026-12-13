@@ -1216,7 +1216,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797129188295"></script>
+    <script src="main.js?v=1797129367980"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2467,6 +2467,81 @@ window.__syncNablaGps = function(btn) {
     setTimeout(syncMapAndHeaderWithValidStops, 150);
     setTimeout(syncMapAndHeaderWithValidStops, 500);
   }, true);
+})();
+</script>
+<script id="nabla-strict-packet-storage-js">
+(function() {
+  // 1. Paksa tombol "+ Paket ( N )" dan header "Antrean (X/Y Selesai)" selalu mencerminkan jumlah item nyata di Antrean
+  function enforceExactQueueCounts() {
+    var deliveredEls = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
+    });
+    var activeBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return (b.textContent || "").trim() === "Selesai";
+    });
+
+    var deliveredCount = deliveredEls.length;
+    var activeCount = activeBtns.length;
+    var totalCount = deliveredCount + activeCount;
+
+    // Jika sedang di tab Antrean (atau ada data tersimpan di localStorage), hitung jumlah pasti
+    if (totalCount === 0) {
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k === "nabla_last_gps") continue;
+          var raw = localStorage.getItem(k);
+          if (!raw || (raw[0] !== "[" && raw[0] !== "{")) continue;
+          var parsed = JSON.parse(raw);
+          var arr = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.queue) ? parsed.queue : (parsed && Array.isArray(parsed.packages) ? parsed.packages : null));
+          if (arr && arr.length > 0) {
+            totalCount = arr.length;
+            deliveredCount = arr.filter(function(it) { return it && (it.done || it.delivered || it.status === "delivered"); }).length;
+            activeCount = Math.max(0, totalCount - deliveredCount);
+            break;
+          }
+        }
+      } catch (e) {}
+    }
+
+    document.querySelectorAll("div, span, button").forEach(function(el) {
+      if (el.children.length === 0) {
+        var txt = (el.textContent || "").trim();
+        if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt)) {
+          var targetTxt = "+ Paket ( " + activeCount + " )";
+          if (txt !== targetTxt) el.textContent = targetTxt;
+        } else if (/^Antrean\s*\([0-9]+\/[0-9]+\s*Selesai\)$/i.test(txt)) {
+          var headTxt = "Antrean (" + deliveredCount + "/" + totalCount + " Selesai)";
+          if (txt !== headTxt) el.textContent = headTxt;
+        }
+      }
+    });
+  }
+
+  // 2. Saat tombol "Bersihkan" atau "Batal" diklik, sapu bersih seluruh state rute/antrean di localStorage agar tidak nyangkut ke order berikutnya
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+    if (/Bersihkan/i.test(label) || /^×?\s*Batal$/i.test(label)) {
+      try {
+        var keysToRemove = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (k && k !== "nabla_last_gps" && !/driver|kurir|profile|auth/i.test(k)) {
+            keysToRemove.push(k);
+          }
+        }
+        keysToRemove.forEach(function(k) { localStorage.removeItem(k); });
+      } catch (err) {}
+      setTimeout(enforceExactQueueCounts, 120);
+    }
+  }, true);
+
+  window.addEventListener("load", function() {
+    setTimeout(enforceExactQueueCounts, 300);
+    setInterval(enforceExactQueueCounts, 500);
+  });
 })();
 </script>
 </body>
