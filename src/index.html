@@ -1103,7 +1103,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797125921334"></script>
+    <script src="main.js?v=1797126053515"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1555,58 +1555,7 @@ window.__syncNablaGps = function(btn) {
   var nablaPinMarker = null;
   var lastPinMode = "";
 
-  function resolveNextDeliveryTarget() {
-    // 1. Cek variabel global tujuan aktif di main.js (selectedDest / activeDest / currentTarget / routeDest)
-    var candidates = [
-      typeof selectedDest !== "undefined" ? selectedDest : null,
-      typeof activeDest !== "undefined" ? activeDest : null,
-      typeof currentTarget !== "undefined" ? currentTarget : null,
-      typeof destPos !== "undefined" ? destPos : null,
-      typeof targetPos !== "undefined" ? targetPos : null
-    ];
-
-    for (var i = 0; i < candidates.length; i++) {
-      var c = candidates[i];
-      if (c && typeof c.lat === "number" && typeof c.lng === "number") {
-        return { lat: c.lat, lng: c.lng, label: c.name || c.title || "Target" };
-      }
-    }
-
-    // 2. Cek marker tujuan Leaflet jika ada (destMarker / targetMarker)
-    var markerCandidates = [
-      typeof destMarker !== "undefined" ? destMarker : null,
-      typeof targetMarker !== "undefined" ? targetMarker : null
-    ];
-    for (var j = 0; j < markerCandidates.length; j++) {
-      var m = markerCandidates[j];
-      if (m && m.getLatLng) {
-        var ll = m.getLatLng();
-        if (ll && typeof ll.lat === "number") {
-          return { lat: ll.lat, lng: ll.lng, label: "Target" };
-        }
-      }
-    }
-
-    // 3. Cek antrean pengiriman aktif yang belum selesai (deliveryQueue / queueList / paketList)
-    var queues = [
-      typeof deliveryQueue !== "undefined" ? deliveryQueue : null,
-      typeof queueList !== "undefined" ? queueList : null,
-      typeof paketList !== "undefined" ? paketList : null
-    ];
-    for (var k = 0; k < queues.length; k++) {
-      var q = queues[k];
-      if (Array.isArray(q) && q.length > 0) {
-        var nextItem = q.find(function(item) { return item && !item.done && !item.completed && item.status !== "selesai"; }) || q[0];
-        if (nextItem && typeof nextItem.lat === "number" && typeof nextItem.lng === "number") {
-          return { lat: nextItem.lat, lng: nextItem.lng, label: nextItem.name || "Target #1" };
-        }
-      }
-    }
-
-    return null;
-  }
-
-  function resolveCourierLocation() {
+  function getCourierCoords() {
     if (typeof courierMarker !== "undefined" && courierMarker && courierMarker.getLatLng) {
       var ll = courierMarker.getLatLng();
       if (ll && typeof ll.lat === "number") return { lat: ll.lat, lng: ll.lng };
@@ -1621,14 +1570,73 @@ window.__syncNablaGps = function(btn) {
     return null;
   }
 
+  function isSameCoord(a, b) {
+    if (!a || !b) return false;
+    return Math.abs(a.lat - b.lat) < 0.00005 && Math.abs(a.lng - b.lng) < 0.00005;
+  }
+
+  function resolveNextDeliveryTarget(courierLL) {
+    // Lapis 1: Pindai langsung seluruh marker aktif di atas peta Leaflet (termasuk pin paket ungu)
+    if (typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
+      var foundLayerTarget = null;
+      map.eachLayer(function(layer) {
+        if (foundLayerTarget) return;
+        if (!layer || layer === nablaPinMarker) return;
+        if (typeof courierMarker !== "undefined" && layer === courierMarker) return;
+
+        if (typeof layer.getLatLng === "function") {
+          var ll = layer.getLatLng();
+          if (ll && typeof ll.lat === "number" && typeof ll.lng === "number") {
+            if (!isSameCoord(ll, courierLL)) {
+              foundLayerTarget = { lat: ll.lat, lng: ll.lng };
+            }
+          }
+        }
+      });
+      if (foundLayerTarget) return foundLayerTarget;
+    }
+
+    // Lapis 2: Cek tombol "+ Paket ( N )" — jika N > 0, cari array/objek koordinat di window atau localStorage
+    var pkgBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+      return /Paket\s*\(\s*[1-9][0-9]*\s*\)/i.test(b.textContent || "");
+    });
+
+    if (pkgBtn) {
+      // Cek semua kunci di localStorage yang menyimpan daftar paket/rute
+      try {
+        for (var i = 0; i < localStorage.length; i++) {
+          var k = localStorage.key(i);
+          if (!k || k === "nabla_last_gps") continue;
+          var raw = localStorage.getItem(k);
+          if (!raw || (raw[0] !== "[" && raw[0] !== "{")) continue;
+          var parsed = JSON.parse(raw);
+          var list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.packages) ? parsed.packages : (parsed && Array.isArray(parsed.queue) ? parsed.queue : null));
+          if (list && list.length > 0) {
+            var nextPkg = list.find(function(it) { return it && !it.done && !it.completed && it.status !== "selesai"; }) || list[0];
+            if (nextPkg) {
+              var lat = typeof nextPkg.lat === "number" ? nextPkg.lat : (nextPkg.coords && nextPkg.coords.lat);
+              var lng = typeof nextPkg.lng === "number" ? nextPkg.lng : (nextPkg.coords && nextPkg.coords.lng);
+              if (typeof lat === "number" && typeof lng === "number" && !isSameCoord({ lat: lat, lng: lng }, courierLL)) {
+                return { lat: lat, lng: lng };
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    return null;
+  }
+
   function buildPinIcon(isTarget) {
     var strokeColor = isTarget ? "#7c3aed" : "#059669";
     var badgeHtml = isTarget ? '<span class="nabla-target-badge">TARGET</span>' : "";
+    var h = isTarget ? 50 : 36;
     return L.divIcon({
       className: "nabla-courier-pin-wrap",
-      iconSize: [44, isTarget ? 48 : 36],
-      iconAnchor: [22, isTarget ? 48 : 36],
-      html: '<div class="nabla-courier-pin-inner" style="width:44px;height:' + (isTarget ? 48 : 36) + 'px;">' +
+      iconSize: [48, h],
+      iconAnchor: [24, h],
+      html: '<div class="nabla-courier-pin-inner" style="width:48px;height:' + h + 'px;">' +
               badgeHtml +
               '<svg width="32" height="32" viewBox="0 0 36 36" fill="none">' +
                 '<polygon points="5,7 31,7 18,31" fill="none" stroke="' + strokeColor + '" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>' +
@@ -1640,9 +1648,10 @@ window.__syncNablaGps = function(btn) {
   function updateNablaMapIndicator() {
     if (typeof L === "undefined" || typeof map === "undefined" || !map) return;
 
-    var nextTarget = resolveNextDeliveryTarget();
+    var courierLL = getCourierCoords();
+    var nextTarget = resolveNextDeliveryTarget(courierLL);
     var isTargetMode = !!nextTarget;
-    var pos = isTargetMode ? nextTarget : resolveCourierLocation();
+    var pos = isTargetMode ? nextTarget : courierLL;
     if (!pos) return;
 
     var modeKey = isTargetMode ? "target" : "courier";
@@ -1651,7 +1660,7 @@ window.__syncNablaGps = function(btn) {
       nablaPinMarker = L.marker([pos.lat, pos.lng], {
         icon: buildPinIcon(isTargetMode),
         interactive: false,
-        zIndexOffset: 950
+        zIndexOffset: 1200
       }).addTo(map);
       lastPinMode = modeKey;
     } else {
@@ -1668,13 +1677,13 @@ window.__syncNablaGps = function(btn) {
   window.__updateNablaTargetPin = updateNablaMapIndicator;
 
   window.addEventListener("load", function() {
-    setTimeout(updateNablaMapIndicator, 350);
-    setInterval(updateNablaMapIndicator, 1000);
+    setTimeout(updateNablaMapIndicator, 300);
+    setInterval(updateNablaMapIndicator, 800);
   });
 
   document.addEventListener("click", function() {
-    setTimeout(updateNablaMapIndicator, 250);
-    setTimeout(updateNablaMapIndicator, 1000);
+    setTimeout(updateNablaMapIndicator, 200);
+    setTimeout(updateNablaMapIndicator, 800);
   }, true);
 })();
 </script>
