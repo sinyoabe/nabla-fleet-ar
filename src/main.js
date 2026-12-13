@@ -27,6 +27,7 @@ window.alert = function(msg) { showCourierPurpleToast(String(msg), false); };
 const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function");
 const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("nabla_fleet_sync") : null;
 
+let hasCenteredInitialGps = false;
 let courierPos = { lat: -6.9932, lng: 110.4203 };
 try {
   const _savedGps = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
@@ -732,6 +733,10 @@ function archiveTodayAndReadyForNextOffer() {
   if (lastGpsPos) {
     courierPos = { lat: lastGpsPos.lat, lng: lastGpsPos.lng };
     courierMarker.setLatLng([courierPos.lat, courierPos.lng]);
+    if (!hasCenteredInitialGps && typeof map !== "undefined" && map) {
+      hasCenteredInitialGps = true;
+      map.setView([courierPos.lat, courierPos.lng], 17);
+    }
   }
 // cancelTarget() dipindah ke akhir boot
   document.getElementById("status-text").innerText = "Online • Siap Terima Order Baru";
@@ -1868,3 +1873,20 @@ window.addEventListener("load", function() {
     }
   }, 300);
 });
+
+(function bindForceGpsRecenter() {
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("#btn-recenter, #btn-center-gps, [data-action='recenter']");
+    if (!btn) return;
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function(pos) {
+        var lat = pos.coords.latitude;
+        var lng = pos.coords.longitude;
+        if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
+        if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
+        if (typeof map !== "undefined" && map) map.setView([lat, lng], 17);
+        try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (err) {}
+      }, null, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+    }
+  }, true);
+})();
