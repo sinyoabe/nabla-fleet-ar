@@ -1,52 +1,6 @@
 <!doctype html>
 <html lang="id">
   <head>
-<script id="nabla-absolute-no-auto-order-js">
-(function() {
-  var PURGE_VERSION = "nabla_zero_sim_1797134130139";
-  if (localStorage.getItem("nabla_active_clean_ver") !== PURGE_VERSION) {
-    try {
-      localStorage.clear();
-      sessionStorage.clear();
-      localStorage.setItem("nabla_active_clean_ver", PURGE_VERSION);
-    } catch (e) {}
-  }
-
-  // Cegah modal order otomatis muncul kecuali ada kiriman manual nyata dari Admin dalam 10 detik terakhir
-  function destroyUnwantedAutoOrderPopup() {
-    var modalTitle = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
-      return el.children.length === 0 && /Terima Pengiriman Ini\?/i.test((el.textContent || "").trim());
-    });
-    if (!modalTitle) return;
-
-    var modalRoot = modalTitle.parentElement;
-    while (modalRoot && modalRoot !== document.body && modalRoot.parentElement !== document.body) {
-      modalRoot = modalRoot.parentElement;
-    }
-
-    var textAll = modalRoot ? (modalRoot.textContent || "") : "";
-    var explicitAdmin = [];
-    try {
-      explicitAdmin = JSON.parse(localStorage.getItem("nabla_explicit_admin_orders") || "[]");
-    } catch (e) {}
-
-    var isRealAdminOrder = explicitAdmin.some(function(addr) {
-      return addr && textAll.toLowerCase().indexOf(addr.toLowerCase()) !== -1;
-    });
-
-    if (!isRealAdminOrder && modalRoot && modalRoot !== document.body) {
-      modalRoot.remove();
-    }
-  }
-
-  var obs = new MutationObserver(destroyUnwantedAutoOrderPopup);
-  window.addEventListener("DOMContentLoaded", function() {
-    destroyUnwantedAutoOrderPopup();
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  });
-  setInterval(destroyUnwantedAutoOrderPopup, 250);
-})();
-</script>
 <!-- NABLA_HARD_RESET_CACHE_START -->
 <style id="nabla-standby-css">
   html.is-standby #ar-marker,
@@ -1329,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797135795055"></script>
+    <script src="main.js?v=1797135954906"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -3004,232 +2958,37 @@ window.__syncNablaGps = function(btn) {
   });
 })();
 </script>
-<style id="nabla-login-gateway-css">
-#nabla-login-gateway {
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #311042 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 999999;
-  padding: 16px;
-}
-#nabla-login-gateway.is-hidden {
-  display: none !important;
-}
-.nabla-login-card {
-  width: 100%;
-  max-width: 390px;
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 22px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
-  color: #0f172a;
-}
-</style>
-<script id="nabla-login-gateway-js">
+<script id="nabla-lightweight-safe-sync-js">
 (function() {
-  // Cegah lonjakan "+ Paket ( 5 )" saat "Kirim Sekarang" diklik: potong duplikat di localStorage jika muncul tanpa klik "Order"
-  var lastUserOrderClickTs = 0;
-  document.addEventListener("click", function(e) {
-    var btn = e.target && e.target.closest("button");
-    if (!btn) return;
-    var label = (btn.textContent || "").trim();
+  var isSyncing = false;
 
-    if (/^Order$/i.test(label) || /Kirim\s*Order/i.test(label)) {
-      lastUserOrderClickTs = Date.now();
-    }
-
-    if (/Kirim\s*Sekarang/i.test(label)) {
-      try {
-        localStorage.setItem("nabla_kurir_confirmed_dispatch", JSON.stringify({
-          status: "DALAM_PENGIRIMAN",
-          confirmedAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-          ts: Date.now()
-        }));
-      } catch (err) {}
-    }
-  }, true);
-
-  // Intercept localStorage.setItem agar key antrean tidak pernah menyisipkan "Pasar Jangli" hantu otomatis
-  var origSetItem = localStorage.setItem.bind(localStorage);
-  localStorage.setItem = function(key, val) {
+  function syncPaketCounterSafe() {
+    if (isSyncing) return;
+    isSyncing = true;
     try {
-      if (typeof val === "string" && val.indexOf("Pasar Jangli") !== -1 && /queue|paket|order|route|stops|tasks/i.test(key)) {
-        var parsed = JSON.parse(val);
-        if (Array.isArray(parsed) && parsed.length > 1) {
-          var jangliCount = 0;
-          var cleaned = parsed.filter(function(item) {
-            var name = String((item && (item.title || item.name || item.destination || item.alamat)) || "");
-            if (/Pasar Jangli/i.test(name)) {
-              jangliCount++;
-              // Jika tidak baru saja diklik Order oleh user, jangan biarkan Pasar Jangli menggandakan diri
-              if (jangliCount > 1 || (Date.now() - lastUserOrderClickTs > 4000)) {
-                return false;
-              }
-            }
-            return true;
-          });
-          val = JSON.stringify(cleaned);
-        }
-      }
-    } catch (e) {}
-    return origSetItem(key, val);
-  };
+      var activeStops = Array.from(document.querySelectorAll("button")).filter(function(b) {
+        return (b.textContent || "").trim() === "Selesai";
+      }).length;
 
-  function fixIncomingOrderModalButtons() {
-    var modalTitle = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
-      return el.children.length === 0 && /Terima Pengiriman Ini\?/i.test((el.textContent || "").trim());
-    });
-    if (!modalTitle) return;
-    var modalBox = modalTitle.parentElement;
-    while (modalBox && modalBox !== document.body && modalBox.querySelectorAll("button").length < 2) {
-      modalBox = modalBox.parentElement;
-    }
-    if (!modalBox || modalBox === document.body) return;
-    var btns = Array.from(modalBox.querySelectorAll("button"));
-    if (btns.length >= 2) {
-      if ((btns[0].textContent || "").trim() !== "Tolak Order") btns[0].textContent = "Tolak Order";
-      if ((btns[1].textContent || "").trim() !== "Terima Order") btns[1].textContent = "Terima Order";
-    }
-  }
-
-  function syncExactCountsAndPins() {
-    var deliveredCount = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
-      return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
-    }).length;
-    var activeCount = Array.from(document.querySelectorAll("button")).filter(function(b) {
-      return (b.textContent || "").trim() === "Selesai";
-    }).length;
-    var maxAllowedPin = deliveredCount + activeCount;
-
-    if (maxAllowedPin > 0 && typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
-      map.eachLayer(function(layer) {
-        if (!layer || typeof layer.getLatLng !== "function") return;
-        var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
-        var m = html.match(/>\s*([1-9][0-9]*)\s*</);
-        if (m && parseInt(m[1], 10) > maxAllowedPin) {
-          map.removeLayer(layer);
-        }
-      });
-    }
-
-    if (activeCount > 0) {
       document.querySelectorAll("button, span, div").forEach(function(el) {
         if (el.children.length === 0) {
           var txt = (el.textContent || "").trim();
           if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt)) {
-            var exact = "+ Paket ( " + activeCount + " )";
-            if (txt !== exact) el.textContent = exact;
+            var target = "+ Paket ( " + activeStops + " )";
+            if (txt !== target) el.textContent = target;
           }
         }
       });
+    } finally {
+      isSyncing = false;
     }
   }
 
-  function mountLoginGateway() {
-    if (document.getElementById("nabla-login-gateway")) return;
-    var alreadyLoggedIn = sessionStorage.getItem("nabla_session_logged_in");
-    var overlay = document.createElement("div");
-    overlay.id = "nabla-login-gateway";
-    if (alreadyLoggedIn === "1") overlay.classList.add("is-hidden");
-
-    overlay.innerHTML =
-      '<div class="nabla-login-card">' +
-        '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">' +
-          '<div style="width:38px;height:38px;border-radius:11px;background:#7c3aed;color:#ffffff;font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center;">N</div>' +
-          '<div>' +
-            '<div style="font-size:16px;font-weight:800;color:#0f172a;">Nabla Fleet & Driver</div>' +
-            '<div style="font-size:11.5px;color:#64748b;">Masuk sebagai Kurir atau Buka Dashboard Admin</div>' +
-          '</div>' +
-        '</div>' +
-        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin-bottom:12px;">' +
-          '<div style="font-size:11px;font-weight:800;color:#475569;text-transform:uppercase;margin-bottom:8px;">Login Armada Kurir</div>' +
-          '<label style="display:block;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px;">Pilih Akun Kurir</label>' +
-          '<select id="nabla-login-courier-select" style="width:100%;padding:9px 10px;border-radius:9px;border:1px solid #cbd5e1;font-size:12.5px;font-weight:600;margin-bottom:10px;background:#ffffff;">' +
-            '<option value="Kurir #1 - Budi">Kurir #1 - Budi Santoso (H 4120 AB)</option>' +
-            '<option value="Kurir #2 - Rian">Kurir #2 - Rian Pratama (H 5891 XY)</option>' +
-            '<option value="Kurir #3 - Sari">Kurir #3 - Sari Dewi (H 3319 KL)</option>' +
-          '</select>' +
-          '<button type="button" id="nabla-btn-login-kurir" style="width:100%;padding:10px;border-radius:9px;border:none;background:#7c3aed;color:#ffffff;font-size:13px;font-weight:800;cursor:pointer;">Masuk Layar Kurir</button>' +
-        '</div>' +
-        '<div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:12px;padding:12px;">' +
-          '<div style="font-size:11px;font-weight:800;color:#6d28d9;text-transform:uppercase;margin-bottom:6px;">Akses Pusat Kendali</div>' +
-          '<button type="button" id="nabla-btn-login-admin" style="width:100%;padding:10px;border-radius:9px;border:1.5px solid #7c3aed;background:#ffffff;color:#6d28d9;font-size:13px;font-weight:800;cursor:pointer;">Masuk Dashboard Admin (Tab Baru)</button>' +
-        '</div>' +
-      '</div>';
-
-    document.body.appendChild(overlay);
-
-    document.getElementById("nabla-btn-login-kurir").onclick = function() {
-      var sel = document.getElementById("nabla-login-courier-select");
-      sessionStorage.setItem("nabla_session_logged_in", "1");
-      sessionStorage.setItem("nabla_active_courier_login", sel ? sel.value : "Kurir #1 - Budi");
-      overlay.classList.add("is-hidden");
-      var onlineBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
-        return /^(Offline|Online)$/i.test((b.textContent || "").trim());
-      });
-      if (onlineBtn && /^Offline$/i.test(onlineBtn.textContent.trim())) onlineBtn.click();
-    };
-
-    document.getElementById("nabla-btn-login-admin").onclick = function() {
-      sessionStorage.setItem("nabla_session_logged_in", "1");
-      window.open("admin.html", "_blank");
-    };
-  }
-
-  window.addEventListener("DOMContentLoaded", function() {
-    mountLoginGateway();
-    fixIncomingOrderModalButtons();
-  });
-  window.addEventListener("load", function() {
-    mountLoginGateway();
-    fixIncomingOrderModalButtons();
-    syncExactCountsAndPins();
-    setInterval(function() {
-      fixIncomingOrderModalButtons();
-      syncExactCountsAndPins();
-    }, 400);
-  });
-})();
-</script>
-<script id="nabla-exact-paket-badge-lock-js">
-(function() {
-  function syncExactPaketBadge() {
-    var activeStops = Array.from(document.querySelectorAll("button")).filter(function(b) {
-      return (b.textContent || "").trim() === "Selesai";
-    }).length;
-
-    document.querySelectorAll("button, span, div").forEach(function(el) {
-      if (el.children.length === 0) {
-        var txt = (el.textContent || "").trim();
-        if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt)) {
-          var targetTxt = "+ Paket ( " + activeStops + " )";
-          if (txt !== targetTxt) {
-            el.textContent = targetTxt;
-          }
-        }
-      }
-    });
-  }
-
-  var obs = new MutationObserver(syncExactPaketBadge);
-  window.addEventListener("DOMContentLoaded", function() {
-    syncExactPaketBadge();
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-  });
-  setInterval(syncExactPaketBadge, 120);
-})();
-</script>
-<script id="nabla-arrival-live-sync-js">
-(function() {
-  function pushLiveArrivalSnapshot(eventLabel) {
+  function broadcastKurirState(eventLabel) {
     try {
       var deliveredTitles = [];
       var activeTitles = [];
 
-      // Baca kartu berstatus "Terkirim" di tab Antrean
       document.querySelectorAll("div, span").forEach(function(el) {
         if (el.children.length === 0 && (el.textContent || "").trim() === "Terkirim") {
           var row = el.parentElement;
@@ -3247,7 +3006,6 @@ window.__syncNablaGps = function(btn) {
         }
       });
 
-      // Baca kartu berstatus "Selesai" (masih aktif) di tab Antrean
       document.querySelectorAll("button").forEach(function(btn) {
         if ((btn.textContent || "").trim() === "Selesai") {
           var row = btn.parentElement;
@@ -3266,58 +3024,53 @@ window.__syncNablaGps = function(btn) {
       });
 
       var stops = [];
-      deliveredTitles.forEach(function(t) {
-        stops.push({ title: t, status: "delivered", source: "Kurir" });
-      });
-      activeTitles.forEach(function(t, idx) {
-        stops.push({ title: t, status: idx === 0 ? "active" : "queued", source: "Kurir" });
-      });
+      deliveredTitles.forEach(function(t) { stops.push({ title: t, status: "delivered", source: "Kurir" }); });
+      activeTitles.forEach(function(t, idx) { stops.push({ title: t, status: idx === 0 ? "active" : "queued", source: "Kurir" }); });
 
       var nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       localStorage.setItem("nabla_live_kurir_flow_sync", JSON.stringify({
         courier: "Kurir #1 - Budi",
         stops: stops,
-        lastEvent: eventLabel || "SYNC",
+        lastEvent: eventLabel || "CLICK",
         timeStr: nowStr,
         updatedAt: Date.now()
       }));
     } catch (e) {}
   }
 
-  document.addEventListener("click", function(e) {
-    var btn = e.target && e.target.closest("button");
-    if (!btn) return;
-    var label = (btn.textContent || "").trim();
-    if (/Konfirmasis*Tiba|Selesai|Kirims*Sekarang|Order|Batal|Bersihkan/i.test(label)) {
-      setTimeout(function() { pushLiveArrivalSnapshot(label); }, 120);
-      setTimeout(function() { pushLiveArrivalSnapshot(label); }, 450);
-    }
-  }, true);
-
-  setInterval(function() { pushLiveArrivalSnapshot("HEARTBEAT"); }, 800);
-})();
-</script>
-<script id="nabla-final-stop-completion-js">
-(function() {
+  // Jalankan HANYA saat ada klik nyata (tanpa MutationObserver yang memicu infinite loop)
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest("button");
     if (!btn) return;
     var label = (btn.textContent || "").trim();
 
-    if (/Konfirmasis*Tiba/i.test(label)) {
+    if (/Konfirmasi\s*Tiba/i.test(label)) {
       setTimeout(function() {
-        // Cek apakah masih ada tombol "Selesai" di daftar Antrean yang belum tertutup
-        var remainingSelesaiBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
+        var remaining = Array.from(document.querySelectorAll("button")).filter(function(b) {
           return (b.textContent || "").trim() === "Selesai";
         });
-
-        // Jika tinggal 1 tugas terakhir dan belum otomatis tereksekusi oleh main.js, picu tombol "Selesai" terakhir
-        if (remainingSelesaiBtns.length === 1) {
-          remainingSelesaiBtns[0].click();
+        if (remaining.length === 1) {
+          remaining[0].click();
         }
-      }, 220);
+        syncPaketCounterSafe();
+        broadcastKurirState("Konfirmasi Tiba");
+      }, 200);
+    } else if (/Order|Kirim\s*Sekarang|Selesai|Batal|Bersihkan/i.test(label)) {
+      setTimeout(function() {
+        syncPaketCounterSafe();
+        broadcastKurirState(label);
+      }, 150);
     }
   }, false);
+
+  window.addEventListener("load", function() {
+    setTimeout(function() {
+      syncPaketCounterSafe();
+      broadcastKurirState("LOAD");
+    }, 500);
+    // Interval ringan 2 detik (aman untuk CPU)
+    setInterval(syncPaketCounterSafe, 2000);
+  });
 })();
 </script>
 </body>

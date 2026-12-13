@@ -226,7 +226,7 @@
   window.addEventListener("storage", function(e) {
     if (e.key === "nabla_kurir_confirmed_dispatch") checkKurirImmediateConfirmation();
   });
-  setInterval(checkKurirImmediateConfirmation, 600);
+  setInterval(checkKurirImmediateConfirmation, 1500);
 
   
   function enforceExactKurirStopsInAdmin() {
@@ -284,7 +284,7 @@
     } catch (e) {}
   }
 
-  setInterval(enforceExactKurirStopsInAdmin, 350);
+  setInterval(enforceExactKurirStopsInAdmin, 1500);
 
   
   var lastProcessedFlowTs = 0;
@@ -378,7 +378,7 @@
   window.addEventListener("storage", function(e) {
     if (e.key === "nabla_live_kurir_flow_sync") applyLiveKurirProgressToAdmin();
   });
-  setInterval(applyLiveKurirProgressToAdmin, 400);
+  setInterval(applyLiveKurirProgressToAdmin, 1500);
 
   window.addEventListener("load", function() {
     setTimeout(renderAdminVerticalFlow, 350);
