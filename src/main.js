@@ -1929,9 +1929,8 @@ window.addEventListener("load", function() {
 
 
 
-(function bindDirectUpdateLokasi() {
-  const NABLA_SVG = '<svg class="nabla-tri-svg" width="32" height="32" viewBox="0 0 36 36" fill="none"><polygon points="5,7 31,7 18,30" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
+(function bindDirectUpdateLokasi() {
   function applyCoords(lat, lng) {
     if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
     if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
@@ -1944,13 +1943,18 @@ window.addEventListener("load", function() {
 
   function triggerSyncAnimation(btn) {
     if (!btn) return;
+    const bar = btn.parentElement;
+    if (bar) {
+      const slideDistance = Math.max(120, bar.clientWidth - btn.offsetWidth - 32);
+      btn.style.setProperty("--slide-x", slideDistance + "px");
+    }
     btn.classList.add("is-synced");
     btn.title = "Peta sudah tersinkronkan (ketuk lagi untuk perbarui)";
 
     const msgEl = document.getElementById("nabla-sync-msg");
     if (msgEl) {
       msgEl.classList.remove("show-fade");
-      void msgEl.offsetWidth; // paksa reflow agar animasi selalu berulang jika diklik lagi
+      void msgEl.offsetWidth;
       msgEl.classList.add("show-fade");
     }
   }
@@ -1977,18 +1981,19 @@ window.addEventListener("load", function() {
     );
   }
 
-  function initBtn() {
-    const btn = document.getElementById("btn-update-lokasi");
+  // Tangkap klik/sentuhan secara global agar tidak pernah terlewat oleh DOM timing
+  document.addEventListener("click", function(e) {
+    const btn = e.target && e.target.closest("#btn-update-lokasi");
     if (!btn) return;
-    btn.innerHTML = NABLA_SVG;
-    btn.classList.remove("is-synced");
-    btn.onclick = function() { requestGps(btn, true); };
-    requestGps(btn, false);
-  }
+    e.preventDefault();
+    e.stopPropagation();
+    requestGps(btn, true);
+  }, true);
 
+  // Sinkronisasi GPS diam-diam saat boot tanpa mengubah ikon merah sebelum diklik
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initBtn);
+    document.addEventListener("DOMContentLoaded", function() { requestGps(null, false); });
   } else {
-    initBtn();
+    requestGps(null, false);
   }
 })();
