@@ -27,13 +27,13 @@ window.alert = function(msg) { showCourierPurpleToast(String(msg), false); };
 const isTauri = Boolean(window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function");
 const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("nabla_fleet_sync") : null;
 
-let courierPos = (function() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
-    if (saved && typeof saved.lat === "number" && typeof saved.lng === "number") return saved;
-  } catch (e) {}
-  return ((function(){ try { var s = JSON.parse(localStorage.getItem("nabla_last_gps") || "null"); if (s && s.lat && s.lng) return s; } catch(e){} return { lat: -6.9932, lng: 110.4203 }; })());
-})();
+let courierPos = { lat: -6.9932, lng: 110.4203 };
+try {
+  const _savedGps = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
+  if (_savedGps && typeof _savedGps.lat === "number" && typeof _savedGps.lng === "number" && !isNaN(_savedGps.lat) && !isNaN(_savedGps.lng)) {
+    courierPos = { lat: _savedGps.lat, lng: _savedGps.lng };
+  }
+} catch (e) {}
 let targetPos = null;
 let hasActiveTarget = true;
 let isDeliveryStarted = false;
@@ -1108,7 +1108,9 @@ function saveCurrentTargetToDirectory() {
   } catch (e) {}
 }
 
-const map = L.map("map", { zoomControl: false }).setView([courierPos.lat, courierPos.lng], 16);
+const _initLat = (courierPos && typeof courierPos.lat === "number" && !isNaN(courierPos.lat)) ? courierPos.lat : -6.9932;
+const _initLng = (courierPos && typeof courierPos.lng === "number" && !isNaN(courierPos.lng)) ? courierPos.lng : 110.4203;
+const map = L.map("map", { zoomControl: false }).setView([_initLat, _initLng], 16);
 setTimeout(() => map.invalidateSize(), 350);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OSM" }).addTo(map);
 queueMarkersLayer = L.layerGroup().addTo(map);
