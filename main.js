@@ -1925,6 +1925,7 @@ window.addEventListener("load", function() {
 })();
 
 
+
 (function setupLessIsMoreUpdateLokasi() {
   const GPS_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
 
@@ -1987,15 +1988,26 @@ window.addEventListener("load", function() {
     );
   }
 
+  function enforceCleanBar(bar) {
+    if (!bar) return;
+    bar.classList.add("ar-controls-replaced");
+    bar.style.setProperty("display", "flex", "important");
+    bar.style.setProperty("justify-content", "center", "important");
+    bar.style.setProperty("align-items", "center", "important");
+
+    Array.from(bar.children).forEach(function(child) {
+      if (child.id !== "btn-update-lokasi") {
+        child.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
   function mountUpdateLokasiButton() {
     const slider = document.querySelector("input[type='range']");
     const bar = slider ? slider.parentElement : null;
     if (!bar) return;
 
-    bar.classList.add("ar-controls-replaced");
-    bar.style.display = "flex";
-    bar.style.justifyContent = "center";
-    bar.style.alignItems = "center";
+    enforceCleanBar(bar);
 
     let btn = document.getElementById("btn-update-lokasi");
     if (!btn) {
@@ -2008,6 +2020,12 @@ window.addEventListener("load", function() {
       });
       bar.appendChild(btn);
     }
+
+    // Pantau perubahan DOM/style di bar bawah AR agar Sim/Kompas tidak pernah muncul kembali
+    const obs = new MutationObserver(function() {
+      enforceCleanBar(bar);
+    });
+    obs.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
 
     triggerUpdateLokasi(null, true);
   }
