@@ -838,7 +838,60 @@
               </div>
               <div style="text-align:center; font-size:10px; color:#64748b; margin-top:14px;">Dicetak melalui Dashboard Admin Nabla</div>
             </div>
-          </body></html>`);
+          <script id="nabla-admin-row-delete-js">
+(function() {
+  function injectAdminTableDeleteButtons() {
+    var rows = document.querySelectorAll("table tbody tr");
+    rows.forEach(function(tr, rowIdx) {
+      var lastCell = tr.lastElementChild;
+      if (!lastCell || lastCell.querySelector(".nabla-admin-del-task")) return;
+
+      var delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "nabla-admin-del-task";
+      delBtn.textContent = "Hapus";
+      delBtn.style.cssText = "margin-left:6px;padding:3px 8px;border-radius:6px;border:1px solid #fecaca;background:#fef2f2;color:#dc2626;font-size:11px;font-weight:700;cursor:pointer;";
+
+      delBtn.onclick = function() {
+        var cells = tr.querySelectorAll("td");
+        var tujuan = cells[1] ? cells[1].textContent.trim() : "";
+
+        // Hapus dari localStorage bersama agar langsung hilang di layar Kurir juga
+        try {
+          for (var i = 0; i < localStorage.length; i++) {
+            var k = localStorage.key(i);
+            if (!k || k === "nabla_last_gps") continue;
+            var raw = localStorage.getItem(k);
+            if (!raw || (raw[0] !== "[" && raw[0] !== "{")) continue;
+            var data = JSON.parse(raw);
+            var arr = Array.isArray(data) ? data : (data && Array.isArray(data.queue) ? data.queue : (data && Array.isArray(data.orders) ? data.orders : (data && Array.isArray(data.packages) ? data.packages : null)));
+            if (Array.isArray(arr) && arr.length > 0) {
+              var idx = (rowIdx < arr.length) ? rowIdx : arr.findIndex(function(item) {
+                var t = (item && (item.name || item.title || item.address || "")) || "";
+                return t.trim() === tujuan;
+              });
+              if (idx >= 0 && idx < arr.length) {
+                arr.splice(idx, 1);
+                localStorage.setItem(k, JSON.stringify(data));
+              }
+            }
+          }
+        } catch (e) {}
+
+        tr.remove();
+      };
+
+      lastCell.appendChild(delBtn);
+    });
+  }
+
+  window.addEventListener("load", function() {
+    setTimeout(injectAdminTableDeleteButtons, 400);
+    setInterval(injectAdminTableDeleteButtons, 800);
+  });
+})();
+</script>
+</body></html>`);
         doc.close();
         setTimeout(() => { w.focus(); w.print(); }, 250);
       }

@@ -1264,7 +1264,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797130300963"></script>
+    <script src="main.js?v=1797130517818"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2782,117 +2782,33 @@ window.__syncNablaGps = function(btn) {
   });
 })();
 </script>
-<script id="nabla-prevent-reappear-js">
+<script id="nabla-exact-kurir-sync-js">
 (function() {
-  // Kumpulkan semua nama tujuan yang sudah berstatus "Terkirim" pada sesi ini
-  function getDeliveredTitlesSet() {
-    var set = {};
-    document.querySelectorAll("div, span").forEach(function(el) {
-      if (el.children.length === 0 && (el.textContent || "").trim() === "Terkirim") {
-        var row = el.parentElement;
-        if (row) {
-          var titleEl = Array.from(row.querySelectorAll("div, span, p, strong")).find(function(c) {
-            var t = (c.textContent || "").trim();
-            return c.children.length === 0 && t.length > 0 && !/^(Terkirim|Admin|[0-9]+)$/.test(t);
-          });
-          if (titleEl) {
-            set[titleEl.textContent.trim().toLowerCase()] = true;
-          }
-        }
-      }
-    });
-    return set;
-  }
-
-  function scrubReappearedDeliveredStops() {
-    var deliveredSet = getDeliveredTitlesSet();
-    var seenActiveSet = {};
-    var removedAny = false;
-
-    var activeDoneBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
+  function syncBadgesWithRealDom() {
+    var deliveredCount = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
+    }).length;
+    var activeCount = Array.from(document.querySelectorAll("button")).filter(function(b) {
       return (b.textContent || "").trim() === "Selesai";
-    });
-
-    activeDoneBtns.forEach(function(doneBtn) {
-      var curr = doneBtn.parentElement;
-      var card = curr;
-      while (curr && curr !== document.body) {
-        var rect = curr.getBoundingClientRect ? curr.getBoundingClientRect() : { height: 0 };
-        var count = Array.from(curr.querySelectorAll("button")).filter(function(b) {
-          return (b.textContent || "").trim() === "Selesai";
-        }).length;
-        if (count !== 1 || rect.height > 140 || /Terdekat|Bersihkan|AR & Peta|Jejak|Log/.test(curr.textContent || "")) {
-          break;
-        }
-        card = curr;
-        curr = curr.parentElement;
-      }
-
-      if (!card) return;
-      var titleEl = Array.from(card.querySelectorAll("div, span, p, strong")).find(function(el) {
-        var t = (el.textContent || "").trim();
-        return el.children.length === 0 && t.length > 0 && !/^(Tujuan #[0-9]+|Selesai|Terkirim|Admin|[0-9]+)$/.test(t);
-      });
-      if (!titleEl) return;
-
-      var norm = titleEl.textContent.trim().toLowerCase();
-
-      // Jika tujuan ini sudah "Terkirim" di atas (misal Pasar Jangli) atau sudah ada di antrean aktif, hapus kemunculan gandanya di bawah!
-      if (deliveredSet[norm] || seenActiveSet[norm]) {
-        card.remove();
-        removedAny = true;
-      } else {
-        seenActiveSet[norm] = true;
-      }
-    });
-
-    // Selalu selaraskan penomoran dan header ringkasan Antrean
-    var deliveredCount = Object.keys(deliveredSet).length;
-    var remainingDoneBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
-      return (b.textContent || "").trim() === "Selesai";
-    });
-    var activeCount = remainingDoneBtns.length;
+    }).length;
     var totalCount = deliveredCount + activeCount;
 
-    if (removedAny) {
-      // Hapus juga pin hantu di peta yang nomornya > totalCount
-      if (typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
-        map.eachLayer(function(layer) {
-          if (!layer || typeof layer.getLatLng !== "function") return;
-          var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
-          var m = html.match(/>\s*([1-9][0-9]*)\s*</);
-          if (m && parseInt(m[1], 10) > totalCount) {
-            map.removeLayer(layer);
+    if (totalCount > 0) {
+      document.querySelectorAll("div, span, button").forEach(function(el) {
+        if (el.children.length === 0) {
+          var txt = (el.textContent || "").trim();
+          if (/^Antrean\s*\([0-9]+\/[0-9]+\s*Selesai\)$/i.test(txt)) {
+            el.textContent = "Antrean (" + deliveredCount + "/" + totalCount + " Selesai)";
+          } else if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt)) {
+            el.textContent = "+ Paket ( " + activeCount + " )";
           }
-        });
-      }
-    }
-
-    document.querySelectorAll("div, span, button").forEach(function(el) {
-      if (el.children.length === 0) {
-        var txt = (el.textContent || "").trim();
-        if (/^Antrean\s*\([0-9]+\/[0-9]+\s*Selesai\)$/i.test(txt)) {
-          var targetHeader = "Antrean (" + deliveredCount + "/" + totalCount + " Selesai)";
-          if (txt !== targetHeader) el.textContent = targetHeader;
-        } else if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt)) {
-          var targetPkt = "+ Paket ( " + activeCount + " )";
-          if (txt !== targetPkt) el.textContent = targetPkt;
-        } else if (/^[0-9]+\s*Titik\s*•/i.test(txt)) {
-          var targetTitik = txt.replace(/^[0-9]+\s*Titik/, activeCount + " Titik");
-          if (txt !== targetTitik) el.textContent = targetTitik;
         }
-      }
-    });
+      });
+    }
   }
 
-  var obs = new MutationObserver(function() {
-    scrubReappearedDeliveredStops();
-  });
-
   window.addEventListener("load", function() {
-    obs.observe(document.body, { childList: true, subtree: true });
-    setTimeout(scrubReappearedDeliveredStops, 300);
-    setInterval(scrubReappearedDeliveredStops, 500);
+    setInterval(syncBadgesWithRealDom, 600);
   });
 })();
 </script>
