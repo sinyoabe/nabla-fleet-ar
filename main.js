@@ -1302,7 +1302,7 @@ document.getElementById("btn-search")?.addEventListener("click", executeSearch);
 addressInput.addEventListener("keydown", (e) => { if (e.key === "Enter") executeSearch(); });
 document.getElementById("btn-fit")?.addEventListener("click", fitMapToRoute);
 
-map.on("click", async (e) => {
+map.on('contextmenu_disabled_click', async (e) => {
   stopSimulation();
   const { lat, lng } = e.latlng;
   if (isPickingOnMapForEdit) { isPickingOnMapForEdit = false; const p = await fetchReverseAddressParts(lat, lng); await applyEditedLocation(p.title, p.subtitle, lat, lng); return; }
