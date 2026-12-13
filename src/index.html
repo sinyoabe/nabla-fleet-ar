@@ -626,6 +626,60 @@
   }
 }
 </style>
+<style id="nabla-map-full-sync-css">
+/* Pastikan tombol Nabla selalu terlihat baik di mode Split, AR Full, maupun Peta Full */
+body.mode-map .ar-bottom-bar,
+.map-full .ar-bottom-bar,
+#map-stage.is-full .ar-bottom-bar {
+  display: flex !important;
+  position: fixed !important;
+  bottom: 84px !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 99995 !important;
+  pointer-events: none !important;
+}
+
+/* Clone/indikator Nabla khusus saat berada di mode Peta penuh */
+#btn-update-lokasi-map {
+  position: absolute;
+  bottom: 18px;
+  left: 16px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  padding: 6px;
+  cursor: pointer;
+  color: #ef4444;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+  z-index: 1000;
+}
+
+#btn-update-lokasi-map.is-locking {
+  color: #f59e0b;
+  animation: nablaAmberLockPulse 0.65s ease-in-out infinite;
+}
+
+#btn-update-lokasi-map.is-synced {
+  color: #10b981;
+  left: auto;
+  right: 16px;
+}
+
+#btn-update-lokasi-map .nabla-solid-tri { opacity: 1; }
+#btn-update-lokasi-map .nabla-synced-group { opacity: 0; }
+#btn-update-lokasi-map.is-synced .nabla-solid-tri { opacity: 0; }
+#btn-update-lokasi-map.is-synced .nabla-synced-group { opacity: 1; }
+#btn-update-lokasi-map.is-synced .nabla-check {
+  animation: nablaCheckWipeLoop 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1008,7 +1062,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797124993579"></script>
+    <script src="main.js?v=1797125241314"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1383,6 +1437,77 @@ window.__syncNablaGps = function(btn) {
     { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
   );
 };
+</script>
+<script id="nabla-map-full-sync-js">
+(function() {
+  function syncMapViewport() {
+    if (typeof map === "undefined" || !map) return;
+    setTimeout(function() {
+      map.invalidateSize(true);
+      var target = null;
+      if (typeof courierPos !== "undefined" && courierPos && typeof courierPos.lat === "number") {
+        target = [courierPos.lat, courierPos.lng];
+      } else {
+        try {
+          var cached = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
+          if (cached && typeof cached.lat === "number") target = [cached.lat, cached.lng];
+        } catch (e) {}
+      }
+      if (target) {
+        if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng(target);
+        map.setView(target, Math.max(map.getZoom() || 17, 17), { animate: true });
+      }
+    }, 120);
+  }
+
+  function ensureMapNablaButton() {
+    var mapEl = document.getElementById("map");
+    var mainBtn = document.getElementById("btn-update-lokasi");
+    if (!mapEl || !mainBtn) return;
+
+    var mapBtn = document.getElementById("btn-update-lokasi-map");
+    if (!mapBtn) {
+      mapBtn = document.createElement("button");
+      mapBtn.id = "btn-update-lokasi-map";
+      mapBtn.type = "button";
+      mapBtn.setAttribute("aria-label", "Sinkronkan Lokasi GPS");
+      mapBtn.innerHTML = mainBtn.innerHTML;
+      mapBtn.onclick = function(e) {
+        e.stopPropagation();
+        if (window.__syncNablaGps) window.__syncNablaGps(mainBtn);
+      };
+      mapEl.appendChild(mapBtn);
+    }
+
+    // Deteksi apakah sedang di mode Peta penuh (kontainer AR tersembunyi / tinggi map > 320px)
+    var isMapFull = mapEl.offsetHeight > 320;
+    mapBtn.style.display = isMapFull ? "inline-flex" : "none";
+    mapBtn.className = mainBtn.className;
+  }
+
+  // Pantau perubahan kelas pada tombol utama Nabla dan perpindahan mode Split / AR Full / Peta
+  document.addEventListener("click", function(e) {
+    var modeBtn = e.target && e.target.closest("button");
+    if (!modeBtn) return;
+    var label = (modeBtn.textContent || "").trim();
+    if (label === "Peta" || label === "Split" || label === "AR Full") {
+      syncMapViewport();
+      setTimeout(ensureMapNablaButton, 150);
+    }
+  }, true);
+
+  var obs = new MutationObserver(function() {
+    ensureMapNablaButton();
+  });
+
+  window.addEventListener("load", function() {
+    var mainBtn = document.getElementById("btn-update-lokasi");
+    if (mainBtn) {
+      obs.observe(mainBtn, { attributes: true, attributeFilter: ["class"] });
+    }
+    ensureMapNablaButton();
+  });
+})();
 </script>
 </body>
 </html>
