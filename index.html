@@ -721,67 +721,6 @@ body.mode-map .ar-bottom-bar,
   }
 }
 </style>
-<style id="nabla-route-and-pkg-css">
-#nabla-pkg-drawer {
-  position: fixed;
-  left: 50%;
-  bottom: 72px;
-  transform: translateX(-50%);
-  width: min(360px, 92vw);
-  max-height: 52vh;
-  overflow-y: auto;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.22);
-  padding: 12px 14px;
-  z-index: 100000;
-  display: none;
-  font-family: inherit;
-}
-#nabla-pkg-drawer.open {
-  display: block;
-}
-.nabla-pkg-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-weight: 700;
-  font-size: 13px;
-  color: #1e293b;
-  padding-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
-  margin-bottom: 8px;
-}
-.nabla-pkg-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 6px;
-  font-size: 12px;
-  color: #334155;
-}
-.nabla-pkg-item.is-active {
-  border-color: #7c3aed;
-  background: #f5f3ff;
-}
-.nabla-pkg-go-btn {
-  background: #7c3aed;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1164,7 +1103,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797126362066"></script>
+    <script src="main.js?v=1797126698421"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1636,56 +1575,28 @@ window.__syncNablaGps = function(btn) {
     return Math.abs(a.lat - b.lat) < 0.00005 && Math.abs(a.lng - b.lng) < 0.00005;
   }
 
+  // Ambil target pengiriman aktif berikutnya (prioritas pin tujuan #1 yang belum selesai di peta)
   function resolveNextDeliveryTarget(courierLL) {
-    // Lapis 1: Pindai langsung seluruh marker aktif di atas peta Leaflet (termasuk pin paket ungu)
     if (typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
-      var foundLayerTarget = null;
+      var targetMarkers = [];
       map.eachLayer(function(layer) {
-        if (foundLayerTarget) return;
         if (!layer || layer === nablaPinMarker) return;
         if (typeof courierMarker !== "undefined" && layer === courierMarker) return;
-
         if (typeof layer.getLatLng === "function") {
           var ll = layer.getLatLng();
-          if (ll && typeof ll.lat === "number" && typeof ll.lng === "number") {
-            if (!isSameCoord(ll, courierLL)) {
-              foundLayerTarget = { lat: ll.lat, lng: ll.lng };
-            }
+          if (ll && typeof ll.lat === "number" && typeof ll.lng === "number" && !isSameCoord(ll, courierLL)) {
+            var html = (layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "";
+            var numMatch = String(html).match(/>\s*([1-9][0-9]*)\s*</);
+            var orderNum = numMatch ? parseInt(numMatch[1], 10) : 999;
+            targetMarkers.push({ lat: ll.lat, lng: ll.lng, order: orderNum });
           }
         }
       });
-      if (foundLayerTarget) return foundLayerTarget;
+      if (targetMarkers.length > 0) {
+        targetMarkers.sort(function(a, b) { return a.order - b.order; });
+        return targetMarkers[0];
+      }
     }
-
-    // Lapis 2: Cek tombol "+ Paket ( N )" — jika N > 0, cari array/objek koordinat di window atau localStorage
-    var pkgBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
-      return /Paket\s*\(\s*[1-9][0-9]*\s*\)/i.test(b.textContent || "");
-    });
-
-    if (pkgBtn) {
-      // Cek semua kunci di localStorage yang menyimpan daftar paket/rute
-      try {
-        for (var i = 0; i < localStorage.length; i++) {
-          var k = localStorage.key(i);
-          if (!k || k === "nabla_last_gps") continue;
-          var raw = localStorage.getItem(k);
-          if (!raw || (raw[0] !== "[" && raw[0] !== "{")) continue;
-          var parsed = JSON.parse(raw);
-          var list = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.packages) ? parsed.packages : (parsed && Array.isArray(parsed.queue) ? parsed.queue : null));
-          if (list && list.length > 0) {
-            var nextPkg = list.find(function(it) { return it && !it.done && !it.completed && it.status !== "selesai"; }) || list[0];
-            if (nextPkg) {
-              var lat = typeof nextPkg.lat === "number" ? nextPkg.lat : (nextPkg.coords && nextPkg.coords.lat);
-              var lng = typeof nextPkg.lng === "number" ? nextPkg.lng : (nextPkg.coords && nextPkg.coords.lng);
-              if (typeof lat === "number" && typeof lng === "number" && !isSameCoord({ lat: lat, lng: lng }, courierLL)) {
-                return { lat: lat, lng: lng };
-              }
-            }
-          }
-        }
-      } catch (e) {}
-    }
-
     return null;
   }
 
@@ -1732,217 +1643,64 @@ window.__syncNablaGps = function(btn) {
       nablaPinMarker.setLatLng([pos.lat, pos.lng]);
       if (!map.hasLayer(nablaPinMarker)) nablaPinMarker.addTo(map);
     }
+
+    // Jika sudah ada tujuan aktif (misal "Tujuan #1: Pasar Jangli"), selaraskan badge "Standby" menjadi "Siap" di semua mode
+    if (isTargetMode) {
+      document.querySelectorAll("span, div, button").forEach(function(el) {
+        if (el.children.length === 0 && (el.textContent || "").trim() === "Standby") {
+          el.textContent = "Siap";
+        }
+      });
+
+      // Hitung estimasi jarak & waktu dari posisi kurir ke target aktif jika HUD masih "-- mnt • -- m"
+      if (courierLL) {
+        var R = 6371000;
+        var dLat = (pos.lat - courierLL.lat) * Math.PI / 180;
+        var dLng = (pos.lng - courierLL.lng) * Math.PI / 180;
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(courierLL.lat * Math.PI / 180) * Math.cos(pos.lat * Math.PI / 180) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        var distM = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.25);
+        var durMin = Math.max(1, Math.round(distM / 450));
+        var distLabel = distM >= 1000 ? (distM / 1000).toFixed(1) + " km" : distM + " m";
+
+        document.querySelectorAll("span, div").forEach(function(el) {
+          if (el.children.length === 0 && /--\s*mnt\s*•\s*--\s*m/i.test(el.textContent || "")) {
+            el.textContent = durMin + " mnt • " + distLabel;
+          }
+        });
+      }
+    }
   }
+
+  // Hubungkan tombol "+ Paket ( N )" agar langsung membuka tab Antrean yang sudah berisi daftar titik paket
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+
+    if (/^\+?\s*Paket\s*\(/i.test(label)) {
+      var antreanNav = Array.from(document.querySelectorAll("button, a, div")).find(function(el) {
+        return el !== btn && el.children.length <= 2 && /Antrean/i.test((el.textContent || "").trim()) && el.getBoundingClientRect().top > window.innerHeight * 0.75;
+      });
+      if (antreanNav) {
+        antreanNav.click();
+      }
+    }
+  }, true);
 
   window.__updateNablaCourierPin = updateNablaMapIndicator;
   window.__updateNablaTargetPin = updateNablaMapIndicator;
 
   window.addEventListener("load", function() {
     setTimeout(updateNablaMapIndicator, 300);
-    setInterval(updateNablaMapIndicator, 800);
+    setInterval(updateNablaMapIndicator, 900);
   });
 
   document.addEventListener("click", function() {
-    setTimeout(updateNablaMapIndicator, 200);
-    setTimeout(updateNablaMapIndicator, 800);
+    setTimeout(updateNablaMapIndicator, 180);
+    setTimeout(updateNablaMapIndicator, 700);
   }, true);
-})();
-</script>
-<script id="nabla-route-and-pkg-js">
-(function() {
-  var nablaRouteLine = null;
-  var lastRouteKey = "";
-  var forcedTargetLL = null;
-
-  function getCourierLL() {
-    if (typeof courierMarker !== "undefined" && courierMarker && courierMarker.getLatLng) {
-      var ll = courierMarker.getLatLng();
-      if (ll && typeof ll.lat === "number") return { lat: ll.lat, lng: ll.lng };
-    }
-    if (typeof courierPos !== "undefined" && courierPos && typeof courierPos.lat === "number") {
-      return { lat: courierPos.lat, lng: courierPos.lng };
-    }
-    try {
-      var cached = JSON.parse(localStorage.getItem("nabla_last_gps") || "null");
-      if (cached && typeof cached.lat === "number") return { lat: cached.lat, lng: cached.lng };
-    } catch (e) {}
-    return null;
-  }
-
-  function collectAllPackages() {
-    var items = [];
-    var courierLL = getCourierLL();
-
-    // Kumpulkan semua pin paket yang ada di atas peta Leaflet
-    if (typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
-      var idx = 1;
-      map.eachLayer(function(layer) {
-        if (!layer || typeof layer.getLatLng !== "function") return;
-        if (typeof courierMarker !== "undefined" && layer === courierMarker) return;
-        if (layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.className === "nabla-courier-pin-wrap") return;
-
-        var ll = layer.getLatLng();
-        if (!ll || typeof ll.lat !== "number") return;
-        if (courierLL && Math.abs(ll.lat - courierLL.lat) < 0.00005 && Math.abs(ll.lng - courierLL.lng) < 0.00005) return;
-
-        var title = (layer.getTooltip && layer.getTooltip() && layer.getTooltip().getContent()) ||
-                    (layer.getPopup && layer.getPopup() && layer.getPopup().getContent()) ||
-                    ("Tujuan Paket #" + idx);
-        title = String(title).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() || ("Tujuan Paket #" + idx);
-
-        items.push({
-          id: "layer_" + idx,
-          index: idx,
-          title: title,
-          lat: ll.lat,
-          lng: ll.lng
-        });
-        idx++;
-      });
-    }
-
-    return items;
-  }
-
-  function drawRoadRoute(fromLL, toLL) {
-    if (typeof L === "undefined" || typeof map === "undefined" || !map || !fromLL || !toLL) return;
-
-    var key = fromLL.lat.toFixed(5) + "," + fromLL.lng.toFixed(5) + "->" + toLL.lat.toFixed(5) + "," + toLL.lng.toFixed(5);
-    if (key === lastRouteKey && nablaRouteLine && map.hasLayer(nablaRouteLine)) return;
-    lastRouteKey = key;
-
-    // Gambar garis langsung sementara sambil menunggu jalur jalan OSRM
-    var fallbackCoords = [[fromLL.lat, fromLL.lng], [toLL.lat, toLL.lng]];
-    if (!nablaRouteLine) {
-      nablaRouteLine = L.polyline(fallbackCoords, {
-        color: "#7c3aed",
-        weight: 5,
-        opacity: 0.88,
-        lineJoin: "round"
-      }).addTo(map);
-    } else {
-      nablaRouteLine.setLatLngs(fallbackCoords);
-      if (!map.hasLayer(nablaRouteLine)) nablaRouteLine.addTo(map);
-    }
-
-    // Ambil rute mengikuti jalan raya dari OSRM
-    var url = "https://router.project-osrm.org/route/v1/driving/" +
-              fromLL.lng + "," + fromLL.lat + ";" + toLL.lng + "," + toLL.lat +
-              "?overview=full&geometries=geojson";
-
-    fetch(url)
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        if (data && data.routes && data.routes[0] && data.routes[0].geometry && data.routes[0].geometry.coordinates) {
-          var latlngs = data.routes[0].geometry.coordinates.map(function(c) { return [c[1], c[0]]; });
-          if (nablaRouteLine) {
-            nablaRouteLine.setLatLngs(latlngs);
-            if (!map.hasLayer(nablaRouteLine)) nablaRouteLine.addTo(map);
-          }
-          // Perbarui teks jarak & waktu di HUD jika masih "-- mnt"
-          var distM = Math.round(data.routes[0].distance || 0);
-          var durMin = Math.max(1, Math.round((data.routes[0].duration || 0) / 60));
-          var distText = distM >= 1000 ? (distM / 1000).toFixed(1) + " km" : distM + " m";
-          document.querySelectorAll("*").forEach(function(el) {
-            if (el.children.length === 0 && /--\s*mnt\s*•\s*--\s*m/i.test(el.textContent || "")) {
-              el.textContent = durMin + " mnt • " + distText;
-            }
-          });
-        }
-      })
-      .catch(function() {});
-  }
-
-  function ensureRouteSynced() {
-    var courierLL = getCourierLL();
-    var pkgs = collectAllPackages();
-    var target = forcedTargetLL || (pkgs.length > 0 ? pkgs[0] : null);
-
-    if (courierLL && target) {
-      drawRoadRoute(courierLL, target);
-      // Ubah label "Belum ada tujuan dipilih" menjadi target aktif jika masih Standby
-      document.querySelectorAll("*").forEach(function(el) {
-        if (el.children.length === 0 && (el.textContent || "").trim() === "Belum ada tujuan dipilih") {
-          el.textContent = target.title || "Target Pengiriman Aktif";
-        }
-      });
-    } else if (nablaRouteLine && typeof map !== "undefined" && map && map.hasLayer(nablaRouteLine)) {
-      map.removeLayer(nablaRouteLine);
-      lastRouteKey = "";
-    }
-  }
-
-  function togglePaketDrawer() {
-    var drawer = document.getElementById("nabla-pkg-drawer");
-    if (!drawer) {
-      drawer = document.createElement("div");
-      drawer.id = "nabla-pkg-drawer";
-      document.body.appendChild(drawer);
-    }
-
-    if (drawer.classList.contains("open")) {
-      drawer.classList.remove("open");
-      return;
-    }
-
-    var pkgs = collectAllPackages();
-    var html = '<div class="nabla-pkg-header">' +
-                 '<span>Daftar Paket Pengiriman (' + pkgs.length + ')</span>' +
-                 '<button type="button" id="nabla-pkg-close" style="background:none;border:none;font-size:16px;cursor:pointer;color:#64748b;">✕</button>' +
-               '</div>';
-
-    if (pkgs.length === 0) {
-      html += '<div style="font-size:12px;color:#64748b;padding:8px 0;">Belum ada titik paket di peta. Ketuk peta atau cari alamat tujuan untuk menambah paket.</div>';
-    } else {
-      pkgs.forEach(function(p, i) {
-        var isCurrent = forcedTargetLL ? (Math.abs(forcedTargetLL.lat - p.lat) < 0.00005 && Math.abs(forcedTargetLL.lng - p.lng) < 0.00005) : (i === 0);
-        html += '<div class="nabla-pkg-item ' + (isCurrent ? 'is-active' : '') + '">' +
-                  '<div>' +
-                    '<div style="font-weight:700;color:#1e293b;">#' + p.index + ' • ' + p.title + '</div>' +
-                    '<div style="font-size:11px;color:#64748b;">' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + '</div>' +
-                  '</div>' +
-                  '<button type="button" class="nabla-pkg-go-btn" data-lat="' + p.lat + '" data-lng="' + p.lng + '" data-title="' + p.title.replace(/"/g, '&quot;') + '">' +
-                    (isCurrent ? 'Target Aktif' : 'Arahkan') +
-                  '</button>' +
-                '</div>';
-      });
-    }
-
-    drawer.innerHTML = html;
-    drawer.classList.add("open");
-
-    var closeBtn = document.getElementById("nabla-pkg-close");
-    if (closeBtn) closeBtn.onclick = function() { drawer.classList.remove("open"); };
-
-    drawer.querySelectorAll(".nabla-pkg-go-btn").forEach(function(btn) {
-      btn.onclick = function() {
-        var lat = parseFloat(btn.getAttribute("data-lat"));
-        var lng = parseFloat(btn.getAttribute("data-lng"));
-        var title = btn.getAttribute("data-title") || "Target Pengiriman";
-        forcedTargetLL = { lat: lat, lng: lng, title: title };
-        lastRouteKey = "";
-        ensureRouteSynced();
-        if (typeof map !== "undefined" && map) {
-          map.setView([lat, lng], 17, { animate: true });
-        }
-        drawer.classList.remove("open");
-      };
-    });
-  }
-
-  // Tangkap klik pada tombol "+ Paket ( N )"
-  document.addEventListener("click", function(e) {
-    var btn = e.target && e.target.closest("button");
-    if (!btn) return;
-    if (/Paket\s*\(/i.test(btn.textContent || "")) {
-      togglePaketDrawer();
-    }
-  }, true);
-
-  window.addEventListener("load", function() {
-    setTimeout(ensureRouteSynced, 600);
-    setInterval(ensureRouteSynced, 1500);
-  });
 })();
 </script>
 </body>
