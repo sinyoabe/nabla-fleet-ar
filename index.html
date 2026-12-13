@@ -375,16 +375,21 @@
 </style>
 <style id="polish-ar-bar-css">
 .ar-bottom-bar {
-  position: relative;
+  position: absolute !important;
+  bottom: 10px !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: auto !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   background: transparent !important;
   box-shadow: none !important;
   border: none !important;
-  padding: 4px 14px 12px !important;
-  min-height: 48px;
+  padding: 0 16px !important;
+  min-height: 40px;
   pointer-events: none;
+  z-index: 50 !important;
 }
 
 #btn-update-lokasi {
@@ -399,21 +404,21 @@
   margin: 0 !important;
   cursor: pointer;
   color: #ef4444;
-  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.85));
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9));
   transform: translateX(0);
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), color 0.35s ease, filter 0.35s ease;
   animation: nablaFloatBlink 1.35s ease-in-out infinite;
-  z-index: 50;
+  z-index: 55;
 }
 
 #btn-update-lokasi:active {
   scale: 0.9;
 }
 
-/* Status setelah diklik / lokasi tersinkron: berubah hijau & bergeser ke kanan */
+/* Status setelah diklik: berubah hijau & bergeser ke pojok kanan bawah */
 #btn-update-lokasi.is-synced {
   color: #10b981;
-  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.85));
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.9));
   animation: none !important;
   transform: translateX(calc(50vw - 44px));
 }
@@ -810,7 +815,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797122578584"></script>
+    <script src="main.js?v=1797122700037"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
