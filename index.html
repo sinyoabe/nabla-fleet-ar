@@ -17,36 +17,53 @@
     opacity: 0 !important;
     visibility: hidden !important;
   }
-#btn-update-lokasi .nabla-check {
-  stroke-dasharray: 42;
-  stroke-dashoffset: 42;
+
+#btn-update-lokasi .nabla-solid-tri {
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+#btn-update-lokasi .nabla-synced-group {
   opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+#btn-update-lokasi.is-synced .nabla-solid-tri {
+  opacity: 0 !important;
+}
+
+#btn-update-lokasi.is-synced .nabla-synced-group {
+  opacity: 1 !important;
+}
+
+#btn-update-lokasi .nabla-check {
+  stroke-dasharray: 44;
+  stroke-dashoffset: 44;
 }
 
 #btn-update-lokasi.is-synced .nabla-check {
-  opacity: 1 !important;
-  animation: nablaCheckRepeat 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
+  animation: nablaCheckLoop 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite !important;
 }
 
-@keyframes nablaCheckRepeat {
+@keyframes nablaCheckLoop {
   0% {
-    stroke-dashoffset: 42;
-    opacity: 0.25;
+    stroke-dashoffset: 44;
+    opacity: 0.2;
   }
-  38% {
+  35% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
-  78% {
+  75% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
-  94% {
+  92% {
     stroke-dashoffset: 0;
     opacity: 0;
   }
   100% {
-    stroke-dashoffset: 42;
+    stroke-dashoffset: 44;
     opacity: 0;
   }
 }
@@ -747,11 +764,15 @@
   <span id="nabla-sync-msg" aria-live="polite">Peta sudah tersinkronkan</span>
   <button id="btn-update-lokasi" type="button" onclick="window.__syncNablaGps && window.__syncNablaGps(this)" aria-label="Sinkronkan Lokasi GPS">
     <svg width="36" height="36" viewBox="0 0 40 40" fill="none">
-      <!-- Segmen outline segitiga Nabla dengan celah bersih di perpotongan centang -->
-      <path class="nabla-tri-part" d="M 10.2 19.6 L 7.8 15.2 A 1.6 1.6 0 0 1 9.2 12.8 L 22.8 12.8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="nabla-tri-part" d="M 29.2 12.8 L 30.8 12.8 A 1.6 1.6 0 0 1 32.2 15.2 L 21.4 33.4 A 1.6 1.6 0 0 1 18.6 33.4 L 14.3 26.2" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <!-- Garis centang menembus dari kiri bawah ke kanan atas -->
-      <path class="nabla-check" d="M 4.5 20.5 L 11.2 27.2 L 29.5 8.8" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <!-- Tahap 1 & 2: Segitiga penuh utuh -->
+      <polygon class="nabla-solid-tri" points="7.5,12.8 32.5,12.8 20,34.2" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <!-- Tahap 3: Segitiga interlocking + centang looping -->
+      <g class="nabla-synced-group">
+        <path d="M 10.2 19.6 L 7.8 15.2 A 1.6 1.6 0 0 1 9.2 12.8 L 22.8 12.8" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 29.2 12.8 L 30.8 12.8 A 1.6 1.6 0 0 1 32.2 15.2 L 21.4 33.4 A 1.6 1.6 0 0 1 18.6 33.4 L 14.3 26.2" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="nabla-check" d="M 4.5 20.5 L 11.2 27.2 L 29.5 8.8" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
     </svg>
   </button>
 </div>
@@ -914,7 +935,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797124399648"></script>
+    <script src="main.js?v=1797124600021"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
