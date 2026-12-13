@@ -882,6 +882,25 @@ body.mode-map .ar-bottom-bar,
   color: #0f172a;
 }
 </style>
+<script id="nabla-real-mode-boot-js">
+(function() {
+  var REAL_BOOT_KEY = "nabla_real_mode_v1_initialized";
+  if (!localStorage.getItem(REAL_BOOT_KEY)) {
+    try {
+      var keep = ["nabla_last_gps"];
+      var toRemove = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && keep.indexOf(k) === -1 && !/roster|fleet/i.test(k)) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(function(k) { localStorage.removeItem(k); });
+      localStorage.setItem(REAL_BOOT_KEY, "1");
+    } catch (e) {}
+  }
+})();
+</script>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -1264,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797131880364"></script>
+    <script src="main.js?v=1797132433199"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2689,15 +2708,28 @@ window.__syncNablaGps = function(btn) {
   }, true);
 
   function isAdminAssignedTitle(title) {
-    if (!title) return true;
+    if (!title) return false;
     var norm = title.replace(/^#[0-9]+\s*/, "").trim().toLowerCase();
-    return !manualTitles[norm];
+    try {
+      var explicitList = JSON.parse(localStorage.getItem("nabla_explicit_admin_orders") || "[]");
+      return explicitList.indexOf(norm) !== -1;
+    } catch (e) {
+      return false;
+    }
   }
 
   function hasAnyActiveAdminTask() {
-    var doneButtons = Array.from(document.querySelectorAll("button")).filter(function(b) {
-      return (b.textContent || "").trim() === "Selesai";
+    var adminBadges = Array.from(document.querySelectorAll(".nabla-admin-origin-badge"));
+    return adminBadges.some(function(badge) {
+      var row = badge.closest("div");
+      while (row && row !== document.body && !row.querySelector("button")) {
+        row = row.parentElement;
+      }
+      return row && Array.from(row.querySelectorAll("button")).some(function(b) {
+        return (b.textContent || "").trim() === "Selesai";
+      });
     });
+  });
     if (doneButtons.length > 0) return true;
 
     // Cek juga apakah badge "+ Paket ( N )" menunjukkan N > 0
