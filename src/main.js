@@ -1890,3 +1890,36 @@ window.addEventListener("load", function() {
     }
   }, true);
 })();
+
+(function initLiveGpsLock() {
+  function applyCoords(lat, lng, forceCenter) {
+    if (typeof lat !== "number" || typeof lng !== "number" || isNaN(lat) || isNaN(lng)) return;
+    if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
+    if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
+    if (typeof map !== "undefined" && map && (forceCenter || !hasCenteredInitialGps)) {
+      hasCenteredInitialGps = true;
+      map.setView([lat, lng], 17);
+    }
+    try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (err) {}
+  }
+
+  function requestFreshGps(forceCenter) {
+    if (!("geolocation" in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      function(pos) { applyCoords(pos.coords.latitude, pos.coords.longitude, forceCenter); },
+      function(err) { console.warn("GPS startup:", err && err.message); },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function() { requestFreshGps(true); });
+  } else {
+    requestFreshGps(true);
+  }
+
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("#btn-recenter, #btn-center-gps, [data-action='recenter']");
+    if (btn) requestFreshGps(true);
+  }, true);
+})();
