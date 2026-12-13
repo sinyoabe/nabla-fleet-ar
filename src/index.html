@@ -328,28 +328,40 @@
   }
 </style>
 <style id="less-is-more-gps-css">
-/* === LESS IS MORE: BAR BAWAH AR HANYA TOMBOL UPDATE LOKASI === */
-.ar-controls-replaced > *:not(#btn-update-lokasi) {
+/* === LESS IS MORE: KUNCI BAR BAWAH AR HANYA TOMBOL UPDATE LOKASI === */
+.ar-controls-replaced > *:not(#btn-update-lokasi),
+#btn-sim,
+#btn-sim-mode,
+#btn-compass,
+#btn-compass-mode,
+#heading-slider,
+#cam-heading-slider,
+#btn-recenter,
+#btn-center-gps {
   display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
 }
 
 #btn-update-lokasi {
   display: inline-flex !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 9px 20px;
+  padding: 9px 22px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.3);
   background: linear-gradient(135deg, #6d28d9, #7c3aed);
   color: #ffffff;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.2px;
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.45);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.5);
   cursor: pointer;
   transition: transform 0.15s ease, opacity 0.15s ease;
-  z-index: 40;
+  z-index: 50;
 }
 
 #btn-update-lokasi:active {
@@ -358,7 +370,7 @@
 
 #btn-update-lokasi[data-loading="true"] {
   opacity: 0.8;
-  pointer-events: none;
+  pointer-events: none !important;
 }
 </style>
 </head>
@@ -725,7 +737,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797121841845"></script>
+    <script src="main.js?v=1797121945510"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
