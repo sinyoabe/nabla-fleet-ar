@@ -1927,8 +1927,9 @@ window.addEventListener("load", function() {
 
 
 
+
 (function bindDirectUpdateLokasi() {
-  const GPS_ICON = '<span class="gps-live-dot"></span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
+  const NABLA_SVG = '<svg class="nabla-tri-svg" width="34" height="34" viewBox="0 0 36 36" fill="none"><polygon points="5,7 31,7 18,30" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
 
   function applyCoords(lat, lng) {
     if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
@@ -1940,30 +1941,32 @@ window.addEventListener("load", function() {
     try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
   }
 
-  function requestGps(btn, silent) {
-    if (!("geolocation" in navigator)) return;
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = GPS_ICON + '<span>Mencari GPS...</span>';
+  function markSynced(btn) {
+    if (!btn) return;
+    btn.classList.add("is-synced");
+    btn.title = "Lokasi GPS tersinkron (ketuk lagi untuk perbarui)";
+  }
+
+  function requestGps(btn, fromClick) {
+    if (fromClick && btn) {
+      // Langsung beri umpan balik visual hijau + geser ke kanan saat diklik
+      markSynced(btn);
     }
+
+    if (!("geolocation" in navigator)) return;
     navigator.geolocation.getCurrentPosition(
       function(pos) {
         applyCoords(pos.coords.latitude, pos.coords.longitude);
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = GPS_ICON + '<span>Update Lokasi</span>';
-        }
-        if (!silent && typeof showCourierPurpleToast === "function") {
-          showCourierPurpleToast("Lokasi diperbarui (" + pos.coords.latitude.toFixed(5) + ", " + pos.coords.longitude.toFixed(5) + ")", false);
+        if (fromClick && btn) {
+          markSynced(btn);
+          if (typeof showCourierPurpleToast === "function") {
+            showCourierPurpleToast("Lokasi tersinkron (" + pos.coords.latitude.toFixed(5) + ", " + pos.coords.longitude.toFixed(5) + ")", false);
+          }
         }
       },
       function(err) {
-        if (btn) {
-          btn.disabled = false;
-          btn.innerHTML = GPS_ICON + '<span>Update Lokasi</span>';
-        }
-        if (!silent && typeof showCourierPurpleToast === "function") {
-          showCourierPurpleToast(err && err.code === 1 ? "Izin lokasi ditolak browser." : "Gagal mengunci GPS, coba lagi.", false);
+        if (fromClick && typeof showCourierPurpleToast === "function") {
+          showCourierPurpleToast(err && err.code === 1 ? "Izin GPS ditolak browser." : "Mencoba mengunci sinyal GPS...", false);
         }
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
@@ -1973,11 +1976,11 @@ window.addEventListener("load", function() {
   function initBtn() {
     const btn = document.getElementById("btn-update-lokasi");
     if (!btn) return;
-    if (btn.parentElement) {
-      btn.parentElement.style.justifyContent = "center";
-    }
-    btn.onclick = function() { requestGps(btn, false); };
-    requestGps(null, true);
+    btn.innerHTML = NABLA_SVG;
+    btn.classList.remove("is-synced");
+    btn.onclick = function() { requestGps(btn, true); };
+    // Coba kunci koordinat awal secara diam-diam tanpa mengubah status merah sebelum user mengetuk
+    requestGps(btn, false);
   }
 
   if (document.readyState === "loading") {
