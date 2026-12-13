@@ -1216,7 +1216,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797128922907"></script>
+    <script src="main.js?v=1797129188295"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2363,6 +2363,110 @@ window.__syncNablaGps = function(btn) {
     setTimeout(cleanDuplicateStopsAndDeliveredCapsules, 300);
     setInterval(cleanDuplicateStopsAndDeliveredCapsules, 700);
   });
+})();
+</script>
+<script id="nabla-map-queue-sync-js">
+(function() {
+  // Hitung jumlah titik sah yang benar-benar ada di daftar Antrean (Terkirim + Aktif)
+  function getValidQueueStopCount() {
+    var delivered = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
+    }).length;
+    var active = Array.from(document.querySelectorAll("button")).filter(function(b) {
+      return (b.textContent || "").trim() === "Selesai";
+    }).length;
+    var total = delivered + active;
+    return total > 0 ? total : null;
+  }
+
+  function syncMapAndHeaderWithValidStops() {
+    var validTotal = getValidQueueStopCount();
+    if (validTotal === null) return;
+
+    var delivered = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
+      return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
+    }).length;
+    var active = validTotal - delivered;
+
+    // 1. Perbarui header "Antrean (1/5 Selesai)" & "4 Titik" agar akurat
+    document.querySelectorAll("div, span").forEach(function(el) {
+      if (el.children.length === 0) {
+        var txt = el.textContent || "";
+        if (/Antrean\s*\([0-9]+\/[0-9]+\s*Selesai\)/i.test(txt)) {
+          el.textContent = "Antrean (" + delivered + "/" + validTotal + " Selesai)";
+        } else if (/^[0-9]+\s*Titik\s*•/i.test(txt.trim())) {
+          el.textContent = txt.replace(/^[0-9]+\s*Titik/, active + " Titik");
+        }
+      }
+    });
+
+    // 2. Hapus pin nomor hantu di peta Leaflet yang nomornya > validTotal (misal pin 4 dan 5 saat total hanya 3)
+    if (typeof map === "undefined" || !map || typeof map.eachLayer !== "function") return;
+
+    var lastValidStopLatLng = null;
+    var ghostLayers = [];
+    var routePolylines = [];
+
+    map.eachLayer(function(layer) {
+      if (!layer) return;
+
+      // Kumpulkan polyline rute ungu
+      if (typeof L !== "undefined" && layer instanceof L.Polyline && !(layer instanceof L.Polygon)) {
+        var color = (layer.options && layer.options.color) || "";
+        if (/7c3aed|8b5cf6|6d28d9|purple/i.test(color)) {
+          routePolylines.push(layer);
+        }
+      }
+
+      if (typeof layer.getLatLng !== "function") return;
+      var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
+      var m = html.match(/>\s*([1-9][0-9]*)\s*</);
+      if (!m) return;
+
+      var stopNum = parseInt(m[1], 10);
+      if (stopNum === validTotal) {
+        lastValidStopLatLng = layer.getLatLng();
+      } else if (stopNum > validTotal) {
+        ghostLayers.push(layer);
+      }
+    });
+
+    ghostLayers.forEach(function(gl) {
+      map.removeLayer(gl);
+    });
+
+    // 3. Jika ada pin hantu yang dihapus, pangkas garis rute ungu agar berhenti tepat di titik terakhir yang sah (#3)
+    if (ghostLayers.length > 0 && lastValidStopLatLng && routePolylines.length > 0) {
+      routePolylines.forEach(function(poly) {
+        var latlngs = poly.getLatLngs();
+        if (!Array.isArray(latlngs) || latlngs.length < 2) return;
+        // Ratakan jika nested array
+        var flat = Array.isArray(latlngs[0]) ? latlngs[0] : latlngs;
+        var closestIdx = -1;
+        var minDist = Infinity;
+        flat.forEach(function(pt, idx) {
+          var d = Math.hypot(pt.lat - lastValidStopLatLng.lat, pt.lng - lastValidStopLatLng.lng);
+          if (d < minDist) {
+            minDist = d;
+            closestIdx = idx;
+          }
+        });
+        if (closestIdx > 0 && closestIdx < flat.length - 1 && minDist < 0.003) {
+          poly.setLatLngs(flat.slice(0, closestIdx + 1));
+        }
+      });
+    }
+  }
+
+  window.addEventListener("load", function() {
+    setTimeout(syncMapAndHeaderWithValidStops, 400);
+    setInterval(syncMapAndHeaderWithValidStops, 650);
+  });
+
+  document.addEventListener("click", function() {
+    setTimeout(syncMapAndHeaderWithValidStops, 150);
+    setTimeout(syncMapAndHeaderWithValidStops, 500);
+  }, true);
 })();
 </script>
 </body>
