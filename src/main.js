@@ -1924,6 +1924,7 @@ window.addEventListener("load", function() {
   }, true);
 })();
 
+
 (function setupLessIsMoreUpdateLokasi() {
   const GPS_ICON_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>';
 
@@ -1987,16 +1988,11 @@ window.addEventListener("load", function() {
   }
 
   function mountUpdateLokasiButton() {
-    const simEl = document.getElementById("btn-sim") || document.getElementById("btn-sim-mode") || document.querySelector("input[type='range']");
-    const bar = simEl ? simEl.parentElement : null;
+    const slider = document.querySelector("input[type='range']");
+    const bar = slider ? slider.parentElement : null;
     if (!bar) return;
 
-    Array.from(bar.children).forEach(function(child) {
-      if (child.id !== "btn-update-lokasi") {
-        child.style.setProperty("display", "none", "important");
-      }
-    });
-
+    bar.classList.add("ar-controls-replaced");
     bar.style.display = "flex";
     bar.style.justifyContent = "center";
     bar.style.alignItems = "center";
