@@ -373,6 +373,23 @@
   pointer-events: none !important;
 }
 </style>
+<style id="polish-ar-bar-css">
+.ar-bottom-bar {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  padding: 6px 12px 10px !important;
+  justify-content: center !important;
+  pointer-events: none;
+}
+.ar-bottom-bar #btn-update-lokasi {
+  pointer-events: auto;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.ar-bottom-bar #btn-update-lokasi:active {
+  transform: scale(0.95);
+}
+</style>
 </head>
   <body>
 <!-- NABLA OPENING & LOGIN GATE -->
@@ -581,8 +598,8 @@
             <button class="btn-ar-mini" id="btn-fit" style="background:#334155;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
           </div>
   </div>
-  <button id="btn-update-lokasi" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 22px;border-radius:999px;border:1px solid rgba(255,255,255,0.3);background:linear-gradient(135deg,#6d28d9,#7c3aed);color:#fff;font-size:13px;font-weight:600;box-shadow:0 4px 14px rgba(109,40,217,0.5);cursor:pointer;margin:0 auto;z-index:50;">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
+  <button id="btn-update-lokasi" type="button" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:rgba(109,40,217,0.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-size:12px;font-weight:600;letter-spacing:0.2px;box-shadow:0 3px 12px rgba(0,0,0,0.35);cursor:pointer;margin:0 auto;z-index:50;">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>
     <span>Update Lokasi</span>
   </button>
 </div>
@@ -745,7 +762,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797122058231"></script>
+    <script src="main.js?v=1797122157078"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
