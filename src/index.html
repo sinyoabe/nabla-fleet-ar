@@ -1283,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797133370051"></script>
+    <script src="main.js?v=1797133701024"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -2984,9 +2984,57 @@ window.__syncNablaGps = function(btn) {
 </style>
 <script id="nabla-login-gateway-js">
 (function() {
+  // Cegah lonjakan "+ Paket ( 5 )" saat "Kirim Sekarang" diklik: potong duplikat di localStorage jika muncul tanpa klik "Order"
+  var lastUserOrderClickTs = 0;
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+
+    if (/^Order$/i.test(label) || /Kirim\s*Order/i.test(label)) {
+      lastUserOrderClickTs = Date.now();
+    }
+
+    if (/Kirim\s*Sekarang/i.test(label)) {
+      try {
+        localStorage.setItem("nabla_kurir_confirmed_dispatch", JSON.stringify({
+          status: "DALAM_PENGIRIMAN",
+          confirmedAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          ts: Date.now()
+        }));
+      } catch (err) {}
+    }
+  }, true);
+
+  // Intercept localStorage.setItem agar key antrean tidak pernah menyisipkan "Pasar Jangli" hantu otomatis
+  var origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function(key, val) {
+    try {
+      if (typeof val === "string" && val.indexOf("Pasar Jangli") !== -1 && /queue|paket|order|route|stops|tasks/i.test(key)) {
+        var parsed = JSON.parse(val);
+        if (Array.isArray(parsed) && parsed.length > 1) {
+          var jangliCount = 0;
+          var cleaned = parsed.filter(function(item) {
+            var name = String((item && (item.title || item.name || item.destination || item.alamat)) || "");
+            if (/Pasar Jangli/i.test(name)) {
+              jangliCount++;
+              // Jika tidak baru saja diklik Order oleh user, jangan biarkan Pasar Jangli menggandakan diri
+              if (jangliCount > 1 || (Date.now() - lastUserOrderClickTs > 4000)) {
+                return false;
+              }
+            }
+            return true;
+          });
+          val = JSON.stringify(cleaned);
+        }
+      }
+    } catch (e) {}
+    return origSetItem(key, val);
+  };
+
   function fixIncomingOrderModalButtons() {
     var modalTitle = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
-      return el.children.length === 0 && /Terima Pengiriman Ini?/i.test((el.textContent || "").trim());
+      return el.children.length === 0 && /Terima Pengiriman Ini\?/i.test((el.textContent || "").trim());
     });
     if (!modalTitle) return;
     var modalBox = modalTitle.parentElement;
@@ -3001,7 +3049,7 @@ window.__syncNablaGps = function(btn) {
     }
   }
 
-  function pruneGhostMapPins() {
+  function syncExactCountsAndPins() {
     var deliveredCount = Array.from(document.querySelectorAll("div, span")).filter(function(el) {
       return el.children.length === 0 && (el.textContent || "").trim() === "Terkirim";
     }).length;
@@ -3085,20 +3133,6 @@ window.__syncNablaGps = function(btn) {
     };
   }
 
-  document.addEventListener("click", function(e) {
-    var btn = e.target && e.target.closest("button");
-    if (!btn) return;
-    if (/Kirim\s*Sekarang/i.test((btn.textContent || "").trim())) {
-      try {
-        localStorage.setItem("nabla_kurir_confirmed_dispatch", JSON.stringify({
-          status: "DALAM_PENGIRIMAN",
-          confirmedAt: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-          ts: Date.now()
-        }));
-      } catch (err) {}
-    }
-  }, true);
-
   window.addEventListener("DOMContentLoaded", function() {
     mountLoginGateway();
     fixIncomingOrderModalButtons();
@@ -3106,11 +3140,11 @@ window.__syncNablaGps = function(btn) {
   window.addEventListener("load", function() {
     mountLoginGateway();
     fixIncomingOrderModalButtons();
-    pruneGhostMapPins();
+    syncExactCountsAndPins();
     setInterval(function() {
       fixIncomingOrderModalButtons();
-      pruneGhostMapPins();
-    }, 450);
+      syncExactCountsAndPins();
+    }, 400);
   });
 })();
 </script>
