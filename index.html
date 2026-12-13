@@ -1329,7 +1329,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797134945496"></script>
+    <script src="main.js?v=1797135399945"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -3220,6 +3220,81 @@ window.__syncNablaGps = function(btn) {
     if (document.body) obs.observe(document.body, { childList: true, subtree: true, characterData: true });
   });
   setInterval(syncExactPaketBadge, 120);
+})();
+</script>
+<script id="nabla-arrival-live-sync-js">
+(function() {
+  function pushLiveArrivalSnapshot(eventLabel) {
+    try {
+      var deliveredTitles = [];
+      var activeTitles = [];
+
+      // Baca kartu berstatus "Terkirim" di tab Antrean
+      document.querySelectorAll("div, span").forEach(function(el) {
+        if (el.children.length === 0 && (el.textContent || "").trim() === "Terkirim") {
+          var row = el.parentElement;
+          while (row && row !== document.body && row.querySelectorAll("div, span, p, strong").length < 2) {
+            row = row.parentElement;
+          }
+          if (row) {
+            var texts = Array.from(row.querySelectorAll("div, span, p, strong")).filter(function(c) {
+              if (c.children.length !== 0) return false;
+              var t = (c.textContent || "").trim();
+              return t.length >= 3 && !/^(Tujuan #[0-9]+|Selesai|Terkirim|Admin|[0-9]+)$/i.test(t);
+            });
+            if (texts.length > 0) deliveredTitles.push(texts[0].textContent.trim());
+          }
+        }
+      });
+
+      // Baca kartu berstatus "Selesai" (masih aktif) di tab Antrean
+      document.querySelectorAll("button").forEach(function(btn) {
+        if ((btn.textContent || "").trim() === "Selesai") {
+          var row = btn.parentElement;
+          while (row && row !== document.body && row.querySelectorAll("div, span, p, strong").length < 2) {
+            row = row.parentElement;
+          }
+          if (row) {
+            var texts = Array.from(row.querySelectorAll("div, span, p, strong")).filter(function(c) {
+              if (c.children.length !== 0) return false;
+              var t = (c.textContent || "").trim();
+              return t.length >= 3 && !/^(Tujuan #[0-9]+|Selesai|Terkirim|Admin|[0-9]+)$/i.test(t);
+            });
+            if (texts.length > 0) activeTitles.push(texts[0].textContent.trim());
+          }
+        }
+      });
+
+      var stops = [];
+      deliveredTitles.forEach(function(t) {
+        stops.push({ title: t, status: "delivered", source: "Kurir" });
+      });
+      activeTitles.forEach(function(t, idx) {
+        stops.push({ title: t, status: idx === 0 ? "active" : "queued", source: "Kurir" });
+      });
+
+      var nowStr = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      localStorage.setItem("nabla_live_kurir_flow_sync", JSON.stringify({
+        courier: "Kurir #1 - Budi",
+        stops: stops,
+        lastEvent: eventLabel || "SYNC",
+        timeStr: nowStr,
+        updatedAt: Date.now()
+      }));
+    } catch (e) {}
+  }
+
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    var label = (btn.textContent || "").trim();
+    if (/Konfirmasis*Tiba|Selesai|Kirims*Sekarang|Order|Batal|Bersihkan/i.test(label)) {
+      setTimeout(function() { pushLiveArrivalSnapshot(label); }, 120);
+      setTimeout(function() { pushLiveArrivalSnapshot(label); }, 450);
+    }
+  }, true);
+
+  setInterval(function() { pushLiveArrivalSnapshot("HEARTBEAT"); }, 800);
 })();
 </script>
 </body>

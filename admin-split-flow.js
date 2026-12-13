@@ -286,6 +286,100 @@
 
   setInterval(enforceExactKurirStopsInAdmin, 350);
 
+  
+  var lastProcessedFlowTs = 0;
+  var lastLoggedDeliveredCount = 0;
+
+  function applyLiveKurirProgressToAdmin() {
+    try {
+      var raw = localStorage.getItem("nabla_live_kurir_flow_sync");
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.stops)) return;
+
+      var delivered = data.stops.filter(function(s) { return s.status === "delivered"; });
+      var active = data.stops.filter(function(s) { return s.status !== "delivered"; });
+
+      // 1. Update stempel waktu "Update: HH.MM.SS" di pojok kiri bawah Admin
+      if (data.timeStr) {
+        document.querySelectorAll("div, span").forEach(function(el) {
+          if (el.children.length === 0 && /^Update:s*[0-9]{2}[:.][0-9]{2}[:.][0-9]{2}$/i.test((el.textContent || "").trim())) {
+            el.textContent = "Update: " + data.timeStr;
+          }
+        });
+      }
+
+      // 2. Update kartu "Total Paket Selesai" & subteks "X Sedang Dikirim / Antrean"
+      document.querySelectorAll("div, span, h2, h3").forEach(function(el) {
+        if (el.children.length === 0) {
+          var t = (el.textContent || "").trim();
+          if (/^[0-9]+s+Paket$/i.test(t) && delivered.length > 0) {
+            var newPkgTxt = delivered.length + " Paket";
+            if (t !== newPkgTxt) el.textContent = newPkgTxt;
+          }
+          if (/^[0-9]+s+Sedang Dikirims*/s*Antrean$/i.test(t)) {
+            var newActiveTxt = active.length + " Sedang Dikirim / Antrean";
+            if (t !== newActiveTxt) el.textContent = newActiveTxt;
+          }
+        }
+      });
+
+      // 3. Sinkronkan status baris di tabel bawah Admin ("Sedang Dikirim" -> "Selesai")
+      var tableRows = Array.from(document.querySelectorAll("table tbody tr"));
+      tableRows.forEach(function(tr) {
+        var tds = tr.querySelectorAll("td");
+        if (tds.length >= 4) {
+          var rowDest = (tds[1].textContent || "").trim().toLowerCase();
+          var isDone = delivered.some(function(d) {
+            return d.title && rowDest.indexOf(d.title.toLowerCase()) !== -1;
+          });
+          if (isDone) {
+            var badge = tds[3].querySelector("span, div") || tds[3];
+            if ((badge.textContent || "").trim() !== "Selesai") {
+              badge.textContent = "Selesai";
+              badge.style.background = "#dcfce7";
+              badge.style.color = "#15803d";
+            }
+          }
+        }
+      });
+
+      // 4. Jika semua tugas selesai (active.length === 0 && delivered.length > 0), ubah status kanan atas ke "Semua Tugas Selesai"
+      if (active.length === 0 && delivered.length > 0) {
+        document.querySelectorAll("span, div, button").forEach(function(el) {
+          if (el.children.length === 0) {
+            var t = (el.textContent || "").trim();
+            if (/Dalam Pengiriman|Menuju Lokasi|Sedang Dikirim/i.test(t)) {
+              el.textContent = "Selesai Semua (" + (data.timeStr || "") + ")";
+              el.style.background = "#dcfce7";
+              el.style.color = "#15803d";
+            }
+          }
+        });
+      }
+
+      // 5. Tambahkan catatan otomatis di Log Aktivitas setiap kali jumlah paket selesai bertambah
+      if (delivered.length > lastLoggedDeliveredCount) {
+        lastLoggedDeliveredCount = delivered.length;
+        var lastStop = delivered[delivered.length - 1];
+        var logHeader = Array.from(document.querySelectorAll("div, h3, h4")).find(function(el) {
+          return el.children.length === 0 && /Log Aktivitas:/i.test((el.textContent || "").trim());
+        });
+        if (logHeader && logHeader.parentElement && lastStop) {
+          var entry = document.createElement("div");
+          entry.style.cssText = "font-size:11.5px;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:6px 9px;margin-top:6px;";
+          entry.textContent = "[" + (data.timeStr || "") + "] Tiba & Selesai: " + lastStop.title;
+          logHeader.parentElement.appendChild(entry);
+        }
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener("storage", function(e) {
+    if (e.key === "nabla_live_kurir_flow_sync") applyLiveKurirProgressToAdmin();
+  });
+  setInterval(applyLiveKurirProgressToAdmin, 400);
+
   window.addEventListener("load", function() {
     setTimeout(renderAdminVerticalFlow, 350);
     setInterval(renderAdminVerticalFlow, 800);
