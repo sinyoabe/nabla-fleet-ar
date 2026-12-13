@@ -1175,7 +1175,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797127604190"></script>
+    <script src="main.js?v=1797127843891"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1787,9 +1787,9 @@ window.__syncNablaGps = function(btn) {
 </script>
 <script id="nabla-incoming-order-popup-js">
 (function() {
-  var lastPromptedDest = "";
-  var userApprovedDest = "";
-  var isUserManualSearch = false;
+  var lastPromptedKey = "";
+  var approvedOrderKeys = {};
+  var isManualTyping = false;
 
   function ensureModalDOM() {
     var backdrop = document.getElementById("nabla-order-modal-backdrop");
@@ -1804,8 +1804,8 @@ window.__syncNablaGps = function(btn) {
             '<polygon points="5,7 31,7 18,31" fill="none" stroke="#7c3aed" stroke-width="3.6" stroke-linejoin="round"/>' +
           '</svg>' +
           '<div>' +
-            '<span class="nabla-order-modal-badge">Order Masuk</span>' +
-            '<div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:2px;">Konfirmasi Pengiriman Baru</div>' +
+            '<span class="nabla-order-modal-badge">Order Masuk Baru</span>' +
+            '<div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:2px;">Terima Pengiriman Ini?</div>' +
           '</div>' +
         '</div>' +
         '<div class="nabla-order-modal-dest">' +
@@ -1822,9 +1822,17 @@ window.__syncNablaGps = function(btn) {
     document.body.appendChild(backdrop);
 
     document.getElementById("nabla-btn-order-reject").onclick = function() {
+      var key = backdrop.getAttribute("data-order-key") || "";
+      if (key) delete approvedOrderKeys[key];
+      lastPromptedKey = "";
       backdrop.classList.remove("is-open");
-      userApprovedDest = "";
-      // Klik tombol "Batal" bawaan aplikasi agar rute/order dibersihkan dan kembali ke Standby
+
+      // Kosongkan input pencarian atas & klik tombol "Batal" bawaan agar kembali Standby
+      var searchInput = document.querySelector('input[placeholder*="Cari tujuan"], input[type="text"]');
+      if (searchInput) {
+        searchInput.value = "";
+        searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       var cancelBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
         return /Batal/i.test((b.textContent || "").trim());
       });
@@ -1832,96 +1840,109 @@ window.__syncNablaGps = function(btn) {
     };
 
     document.getElementById("nabla-btn-order-accept").onclick = function() {
-      var titleEl = document.getElementById("nabla-order-modal-title");
-      userApprovedDest = titleEl ? titleEl.textContent.trim() : lastPromptedDest;
+      var key = backdrop.getAttribute("data-order-key") || "";
+      if (key) approvedOrderKeys[key] = true;
       backdrop.classList.remove("is-open");
     };
 
     return backdrop;
   }
 
-  function readCurrentActiveOrderTitle() {
-    // Cari tombol "Kirim Sekarang" — jika muncul, berarti ada order/tujuan aktif terpasang
-    var sendNowBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
+  function detectIncomingOrderState() {
+    // 1. Cek apakah ada tombol "Kirim Sekarang" yang aktif atau teks sub-status "Online • Siap Terima Order Baru"
+    var sendBtn = Array.from(document.querySelectorAll("button")).find(function(b) {
       return /^Kirim Sekarang$/i.test((b.textContent || "").trim()) && b.offsetParent !== null;
     });
-    if (!sendNowBtn) return "";
 
-    // Ambil teks tujuan di atas tombol "Kirim Sekarang" atau input pencarian atas
+    var hasAutoOrderBanner = Array.from(document.querySelectorAll("div, span, p")).some(function(el) {
+      return el.children.length === 0 && /Siap Terima Order Baru|Order Masuk/i.test(el.textContent || "");
+    });
+
+    if (!sendBtn && !hasAutoOrderBanner) return null;
+
     var searchInput = document.querySelector('input[placeholder*="Cari tujuan"], input[type="text"]');
     var inputVal = searchInput && searchInput.value ? searchInput.value.trim() : "";
 
-    var cardText = "";
-    var parent = sendNowBtn.parentElement;
-    if (parent) {
-      var lines = (parent.innerText || "").split("\n").map(function(s) { return s.trim(); }).filter(Boolean);
-      var candidate = lines.find(function(l) {
-        return l !== "Kirim Sekarang" && l !== "Standby" && l !== "Siap" && !/^(\+?\s*Paket|Ubah|Simpan|Batal)/i.test(l);
-      });
-      if (candidate) cardText = candidate;
+    var destTitle = "";
+    if (sendBtn && sendBtn.parentElement) {
+      var lines = (sendBtn.parentElement.innerText || "").split("\n").map(function(s) { return s.trim(); }).filter(Boolean);
+      destTitle = lines.find(function(l) {
+        return l !== "Kirim Sekarang" && l !== "Standby" && l !== "Siap" &&
+               !/Siap Terima Order Baru/i.test(l) &&
+               !/^(\+?\s*Paket|Ubah|Simpan|Batal)/i.test(l);
+      }) || "";
     }
 
-    return cardText || inputVal;
+    var title = destTitle || inputVal;
+    if (!title || title === "Belum ada tujuan dipilih") return null;
+
+    return {
+      key: title,
+      title: title,
+      isAutoIncoming: hasAutoOrderBanner
+    };
   }
 
-  function checkAndPromptIncomingOrder() {
-    var activeTitle = readCurrentActiveOrderTitle();
-    if (!activeTitle || activeTitle === "Belum ada tujuan dipilih") {
-      lastPromptedDest = "";
-      userApprovedDest = "";
+  function interceptOrderBeforeRun() {
+    var order = detectIncomingOrderState();
+    if (!order) {
+      lastPromptedKey = "";
       return;
     }
 
-    // Jika kurir mengetik tujuan sendiri secara manual, langsung anggap disetujui
-    if (isUserManualSearch) {
-      userApprovedDest = activeTitle;
-      lastPromptedDest = activeTitle;
+    // Jika kurir mengetik tujuan sendiri di kotak pencarian, tandai otomatis disetujui
+    if (isManualTyping) {
+      approvedOrderKeys[order.key] = true;
       return;
     }
 
-    // Jika tujuan ini sudah disetujui kurir, biarkan berjalan normal
-    if (userApprovedDest === activeTitle) return;
+    // Jika order ini sudah disetujui kurir lewat tombol "Terima Order", biarkan berjalan
+    if (approvedOrderKeys[order.key]) return;
 
-    // Jika muncul order baru yang belum dikonfirmasi (baik dari reload state maupun simulasi Online/Order), tampilkan popup
-    if (lastPromptedDest !== activeTitle) {
-      lastPromptedDest = activeTitle;
-      var backdrop = ensureModalDOM();
+    // Jika belum disetujui, tahan dan munculkan popup konfirmasi
+    var backdrop = ensureModalDOM();
+    backdrop.setAttribute("data-order-key", order.key);
+
+    if (lastPromptedKey !== order.key || !backdrop.classList.contains("is-open")) {
+      lastPromptedKey = order.key;
       var titleEl = document.getElementById("nabla-order-modal-title");
       var metaEl = document.getElementById("nabla-order-modal-meta");
-      if (titleEl) titleEl.textContent = activeTitle;
+      if (titleEl) titleEl.textContent = order.title;
 
       var hudEl = Array.from(document.querySelectorAll("div, span")).find(function(el) {
         return el.children.length === 0 && /mnt.*•.*[0-9]+\s*(m|km)/i.test(el.textContent || "");
       });
       if (metaEl) {
-        metaEl.textContent = hudEl ? ("Estimasi Rute: " + hudEl.textContent.trim()) : "Konfirmasi untuk mulai navigasi";
+        metaEl.textContent = hudEl ? ("Estimasi Rute: " + hudEl.textContent.trim()) : "Konfirmasi sebelum memulai perjalanan";
       }
       backdrop.classList.add("is-open");
     }
   }
 
-  // Tandai jika kurir mengetik langsung di kolom "Cari tujuan pengiriman..."
   document.addEventListener("input", function(e) {
     if (e.target && e.target.matches('input[placeholder*="Cari tujuan"], input[type="text"]')) {
-      isUserManualSearch = true;
+      isManualTyping = true;
     }
   }, true);
 
-  // Reset flag manual jika tombol "Order" atau "Batal" diklik
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest("button");
     if (!btn) return;
     var txt = (btn.textContent || "").trim();
-    if (/Order/i.test(txt) || /Batal/i.test(txt)) {
-      isUserManualSearch = false;
-      userApprovedDest = "";
-      lastPromptedDest = "";
+    if (/Order/i.test(txt) || /Batal/i.test(txt) || /Konfirmasi Tiba/i.test(txt)) {
+      isManualTyping = false;
     }
   }, true);
 
+  // Gunakan MutationObserver agar langsung mencegat detik itu juga saat DOM order disuntikkan
+  var domObs = new MutationObserver(function() {
+    interceptOrderBeforeRun();
+  });
+
   window.addEventListener("load", function() {
-    setTimeout(checkAndPromptIncomingOrder, 450);
-    setInterval(checkAndPromptIncomingOrder, 900);
+    domObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    setTimeout(interceptOrderBeforeRun, 250);
+    setInterval(interceptOrderBeforeRun, 600);
   });
 })();
 </script>
