@@ -1216,7 +1216,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797128423785"></script>
+    <script src="main.js?v=1797128624250"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1992,25 +1992,58 @@ window.__syncNablaGps = function(btn) {
   var EDIT_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
   var DEL_SVG  = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
 
-  // Cari pembungkus TERBESAR yang HANYA berisi tepat 1 tombol "Selesai" (= tepat 1 kartu baris item)
+  // Cari pembungkus kartu baris individual (dibatasi tinggi < 140px dan tidak mengandung tombol "Terdekat"/"Bersihkan"/navigasi bawah)
   function findSingleItemCard(doneBtn) {
     var curr = doneBtn.parentElement;
-    var singleCard = curr;
-    while (curr && curr !== document.body) {
+    var bestCard = curr;
+    while (curr && curr !== document.body && curr !== document.documentElement) {
+      var rect = curr.getBoundingClientRect ? curr.getBoundingClientRect() : { height: 0 };
+      var txt = curr.textContent || "";
       var doneCount = Array.from(curr.querySelectorAll("button")).filter(function(b) {
         return (b.textContent || "").trim() === "Selesai";
       }).length;
-      if (doneCount === 1) {
-        singleCard = curr;
-        curr = curr.parentElement;
-      } else {
+
+      // Berhenti segera jika sudah menyentuh header Antrean, navigasi bawah, atau tinggi elemen > 140px
+      if (
+        doneCount !== 1 ||
+        rect.height > 140 ||
+        /Terdekat|Bersihkan|AR & Peta|Jejak|Log/.test(txt) ||
+        curr.id === "app" ||
+        curr.tagName === "MAIN"
+      ) {
         break;
       }
+      bestCard = curr;
+      curr = curr.parentElement;
     }
-    return singleCard;
+    return bestCard;
   }
 
-  function updateSingleItemState(oldTitle, newTitle, isDelete, rowIndex) {
+  function mutateQueueArrayAt(rowIndex, oldTitle, newTitle, isDelete) {
+    ["deliveryQueue", "queueList", "paketList", "waypoints", "stops", "routeQueue", "orders"].forEach(function(varName) {
+      try {
+        var list = window[varName];
+        if (Array.isArray(list) && list.length > 0) {
+          var idx = (rowIndex >= 0 && rowIndex < list.length) ? rowIndex : list.findIndex(function(it) {
+            var t = (it && (it.name || it.title || it.address || "")) || "";
+            return t.trim() === oldTitle;
+          });
+          if (idx >= 0 && idx < list.length) {
+            if (isDelete) {
+              list.splice(idx, 1);
+            } else if (newTitle && list[idx]) {
+              if (typeof list[idx] === "string") list[idx] = newTitle;
+              else {
+                if ("name" in list[idx]) list[idx].name = newTitle;
+                if ("title" in list[idx]) list[idx].title = newTitle;
+                if ("address" in list[idx]) list[idx].address = newTitle;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+    });
+
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
@@ -2018,7 +2051,7 @@ window.__syncNablaGps = function(btn) {
         var raw = localStorage.getItem(k);
         if (!raw || (raw[0] !== "[" && raw[0] !== "{")) continue;
         var data = JSON.parse(raw);
-        var arr = Array.isArray(data) ? data : (data && Array.isArray(data.queue) ? data.queue : (data && Array.isArray(data.packages) ? data.packages : null));
+        var arr = Array.isArray(data) ? data : (data && Array.isArray(data.queue) ? data.queue : (data && Array.isArray(data.packages) ? data.packages : (data && Array.isArray(data.waypoints) ? data.waypoints : null)));
         if (!arr || arr.length === 0) continue;
 
         var targetIdx = (rowIndex >= 0 && rowIndex < arr.length) ? rowIndex : arr.findIndex(function(item) {
@@ -2030,9 +2063,8 @@ window.__syncNablaGps = function(btn) {
           if (isDelete) {
             arr.splice(targetIdx, 1);
           } else if (newTitle) {
-            if (typeof arr[targetIdx] === "string") {
-              arr[targetIdx] = newTitle;
-            } else if (arr[targetIdx]) {
+            if (typeof arr[targetIdx] === "string") arr[targetIdx] = newTitle;
+            else if (arr[targetIdx]) {
               if ("name" in arr[targetIdx]) arr[targetIdx].name = newTitle;
               if ("title" in arr[targetIdx]) arr[targetIdx].title = newTitle;
               if ("address" in arr[targetIdx]) arr[targetIdx].address = newTitle;
@@ -2042,24 +2074,23 @@ window.__syncNablaGps = function(btn) {
         }
       }
     } catch (e) {}
-
-    ["deliveryQueue", "queueList", "paketList", "waypoints", "stops"].forEach(function(varName) {
-      try {
-        var list = window[varName];
-        if (Array.isArray(list) && rowIndex >= 0 && rowIndex < list.length) {
-          if (isDelete) {
-            list.splice(rowIndex, 1);
-          } else if (newTitle && list[rowIndex]) {
-            if ("name" in list[rowIndex]) list[rowIndex].name = newTitle;
-            if ("title" in list[rowIndex]) list[rowIndex].title = newTitle;
-            if ("address" in list[rowIndex]) list[rowIndex].address = newTitle;
-          }
-        }
-      } catch (e) {}
-    });
   }
 
-  function renumberVisibleCards() {
+  function removeOnePinFromMap(stopNumber) {
+    if (typeof map === "undefined" || !map || typeof map.eachLayer !== "function") return;
+    var found = null;
+    map.eachLayer(function(layer) {
+      if (found || !layer || typeof layer.getLatLng !== "function") return;
+      var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
+      var m = html.match(/>\s*([1-9][0-9]*)\s*</);
+      if (m && parseInt(m[1], 10) === stopNumber) {
+        found = layer;
+      }
+    });
+    if (found) map.removeLayer(found);
+  }
+
+  function syncQueueSummaryUI() {
     var allDoneBtns = Array.from(document.querySelectorAll("button")).filter(function(b) {
       return (b.textContent || "").trim() === "Selesai";
     });
@@ -2089,7 +2120,7 @@ window.__syncNablaGps = function(btn) {
         } else if (/^\+?\s*Paket\s*\(\s*[0-9]+\s*\)$/i.test(txt.trim())) {
           el.textContent = "+ Paket ( " + total + " )";
         } else if (/^[0-9]+\s*Titik\s*•/i.test(txt.trim())) {
-          el.textContent = txt.replace(/^[0-9]+\s*Titik/, total + " Titik");
+          el.textContent = total > 0 ? txt.replace(/^[0-9]+\s*Titik/, total + " Titik") : "Belum ada rute aktif.";
         }
       }
     });
@@ -2104,13 +2135,11 @@ window.__syncNablaGps = function(btn) {
       var actionContainer = doneBtn.parentElement;
       if (!actionContainer) return;
 
-      // Ambil tombol kapsul bawaan aplikasi di sebelah tombol Selesai (jika ada) untuk dipakai sebagai pemicu hapus resmi
-      var nativeExtraBtn = Array.from(actionContainer.querySelectorAll("button")).find(function(sib) {
-        return sib !== doneBtn && !sib.classList.contains("nabla-q-icon-btn") && (sib.textContent || "").trim() === "";
+      Array.from(actionContainer.querySelectorAll("button")).forEach(function(sib) {
+        if (sib !== doneBtn && !sib.classList.contains("nabla-q-icon-btn") && (sib.textContent || "").trim() === "") {
+          sib.style.display = "none";
+        }
       });
-      if (nativeExtraBtn) {
-        nativeExtraBtn.style.display = "none";
-      }
 
       if (actionContainer.querySelector(".nabla-q-actions")) return;
 
@@ -2130,6 +2159,7 @@ window.__syncNablaGps = function(btn) {
       delBtn.innerHTML = DEL_SVG;
 
       editBtn.onclick = function(e) {
+        e.preventDefault();
         e.stopPropagation();
         var singleCard = findSingleItemCard(doneBtn);
         if (!singleCard) return;
@@ -2164,7 +2194,7 @@ window.__syncNablaGps = function(btn) {
           newDiv.textContent = nextText;
           input.replaceWith(newDiv);
           if (nextText !== oldText) {
-            updateSingleItemState(oldText, nextText, false, currentIndex);
+            mutateQueueArrayAt(currentIndex, oldText, nextText, false);
           }
         }
 
@@ -2176,6 +2206,7 @@ window.__syncNablaGps = function(btn) {
       };
 
       delBtn.onclick = function(e) {
+        e.preventDefault();
         e.stopPropagation();
         var singleCard = findSingleItemCard(doneBtn);
         var allCards = Array.from(document.querySelectorAll("button"))
@@ -2189,18 +2220,25 @@ window.__syncNablaGps = function(btn) {
         }) : null;
         var oldText = titleEl ? titleEl.textContent.trim() : "";
 
-        // Jika ada tombol aksi bawaan per-baris yang disembunyikan, picu kliknya agar state main.js ikut ter-update
-        if (nativeExtraBtn) {
-          nativeExtraBtn.click();
-        }
+        mutateQueueArrayAt(currentIndex, oldText, "", true);
+        removeOnePinFromMap(currentIndex + 1);
 
-        updateSingleItemState(oldText, "", true, currentIndex);
-
-        // Hapus HANYA 1 kartu baris milik item ini saja
-        if (singleCard && singleCard.parentElement) {
+        var listParent = singleCard ? singleCard.parentElement : null;
+        if (singleCard && listParent) {
           singleCard.remove();
         }
-        renumberVisibleCards();
+        syncQueueSummaryUI();
+
+        // Jika semua item sudah dihapus satu per satu hingga 0, tampilkan kotak kosong "Belum ada rute aktif." tanpa menghilangkan UI
+        var remaining = Array.from(document.querySelectorAll("button")).filter(function(b) {
+          return (b.textContent || "").trim() === "Selesai";
+        }).length;
+        if (remaining === 0 && listParent && listParent.children.length === 0) {
+          var emptyNote = document.createElement("div");
+          emptyNote.style.cssText = "background:#f3e8ff;color:#6d28d9;font-size:12px;font-weight:600;padding:10px 12px;border-radius:10px;text-align:left;";
+          emptyNote.textContent = "Belum ada rute aktif.";
+          listParent.appendChild(emptyNote);
+        }
       };
 
       wrap.appendChild(editBtn);
