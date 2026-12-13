@@ -1283,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797136425395"></script>
+    <script src="main.js?v=1797136752275"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -3071,44 +3071,39 @@ window.__syncNablaGps = function(btn) {
   });
 })();
 </script>
-<script id="nabla-block-sim-popup-js">
+<style id="nabla-kill-ghost-modal-css">
+  /* Pastikan layar selalu bersih setelah semua tugas selesai */
+  body.modal-open { overflow: auto !important; }
+</style>
+<script id="nabla-kill-ghost-modal-js">
 (function() {
-  function removeSimOrderPopup() {
-    var titleEl = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
-      return el.children.length === 0 && /Terima Pengiriman Ini\?/i.test((el.textContent || "").trim());
-    });
-    if (!titleEl) return;
-
-    var overlay = titleEl.parentElement;
-    while (overlay && overlay !== document.body && overlay.parentElement !== document.body) {
-      overlay = overlay.parentElement;
-    }
-
-    // Izinkan popup HANYA jika berasal dari kiriman manual tombol "Kirim Order" di Admin
-    var modalText = overlay ? (overlay.textContent || "").toLowerCase() : "";
-    var explicitAdmin = [];
-    try {
-      explicitAdmin = JSON.parse(localStorage.getItem("nabla_explicit_admin_orders") || "[]");
-    } catch (e) {}
-
-    var isManualAdminDispatch = explicitAdmin.some(function(addr) {
-      return addr && modalText.indexOf(addr.toLowerCase()) !== -1;
-    });
-
-    if (!isManualAdminDispatch && overlay && overlay !== document.body) {
-      overlay.remove();
+  function purgeGhostOrderOverlay() {
+    var nodes = document.querySelectorAll("div, p, h2, h3, span");
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.children.length === 0) {
+        var t = (el.textContent || "").trim();
+        if (/^(ORDER MASUK BARU|Terima Pengiriman Ini?|DISABLED_SIM_ORDER_MODAL)$/i.test(t)) {
+          var box = el.parentElement;
+          while (box && box !== document.body && box.parentElement !== document.body) {
+            box = box.parentElement;
+          }
+          if (box && box !== document.body) {
+            box.style.display = "none";
+            box.remove();
+          }
+        }
+      }
     }
   }
 
   document.addEventListener("click", function() {
-    setTimeout(removeSimOrderPopup, 80);
-    setTimeout(removeSimOrderPopup, 300);
-  }, false);
+    setTimeout(purgeGhostOrderOverlay, 10);
+    setTimeout(purgeGhostOrderOverlay, 100);
+    setTimeout(purgeGhostOrderOverlay, 350);
+  }, true);
 
-  window.addEventListener("load", function() {
-    removeSimOrderPopup();
-    setInterval(removeSimOrderPopup, 1000);
-  });
+  window.addEventListener("load", purgeGhostOrderOverlay);
 })();
 </script>
 </body>
