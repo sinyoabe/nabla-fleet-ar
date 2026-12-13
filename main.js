@@ -733,7 +733,7 @@ function archiveTodayAndReadyForNextOffer() {
     courierPos = { lat: lastGpsPos.lat, lng: lastGpsPos.lng };
     courierMarker.setLatLng([courierPos.lat, courierPos.lng]);
   }
-  cancelTarget();
+// cancelTarget() dipindah ke akhir boot
   document.getElementById("status-text").innerText = "Online • Siap Terima Order Baru";
   speakIndonesian("Pengiriman selesai dicatat ke Jejak Pengiriman. Anda siap menerima order berikutnya.", true);
   broadcastFleetState();
