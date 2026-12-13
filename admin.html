@@ -507,7 +507,7 @@
       </div>
     </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=1797137930085"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js?v=1797138074300"></script>
     <script>
       const syncChannel = ("BroadcastChannel" in window) ? new BroadcastChannel("nabla_fleet_sync") : null;
 
@@ -961,12 +961,12 @@
     var keyword = (searchEl ? searchEl.value : "").trim().toLowerCase();
 
     var rows = Array.from(table.querySelectorAll("tbody tr"));
-    var totalRows = rows.length;
+    var totalRows = rows.filter(function(r) { return r.querySelectorAll("td").length >= 2; }).length;
     var visibleRows = 0;
 
     rows.forEach(function(tr) {
       var tds = tr.querySelectorAll("td");
-      if (tds.length === 0) return;
+      if (tds.length < 2) { tr.style.display = ""; return; }
 
       var rowCourier = (tds[0].textContent || "").trim().toLowerCase();
       var rowFullText = (tr.textContent || "").trim().toLowerCase();
@@ -1351,6 +1351,6 @@
       syncDispatchDropdown();
       renderAdminDashboard(false);
     </script>
-  <script src="admin-split-flow.js?v=1797137930085"></script>
+  <script src="admin-split-flow.js?v=1797138074300"></script>
 </body>
 </html>
