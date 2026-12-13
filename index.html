@@ -844,7 +844,7 @@
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797123163864"></script>
+    <script src="main.js?v=1797123421697"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1147,41 +1147,72 @@
 <script id="nabla-sync-inline-js">
 window.__syncNablaGps = function(btn) {
   btn = btn || document.getElementById("btn-update-lokasi");
-  if (btn) {
-    var bar = btn.parentElement;
-    var slideX = bar ? Math.max(120, bar.clientWidth - btn.offsetWidth - 32) : 260;
-    btn.style.setProperty("--slide-x", slideX + "px");
-    btn.classList.add("is-synced");
+
+  function completeSuccessAnimation() {
+    if (btn) {
+      var bar = btn.parentElement;
+      var slideX = bar ? Math.max(120, bar.clientWidth - btn.offsetWidth - 32) : 260;
+      btn.style.setProperty("--slide-x", slideX + "px");
+      btn.classList.add("is-synced");
+    }
+    var msgEl = document.getElementById("nabla-sync-msg");
+    if (msgEl) {
+      msgEl.classList.remove("show-fade");
+      void msgEl.offsetWidth;
+      msgEl.classList.add("show-fade");
+    }
   }
 
-  var msgEl = document.getElementById("nabla-sync-msg");
-  if (msgEl) {
-    msgEl.classList.remove("show-fade");
-    void msgEl.offsetWidth;
-    msgEl.classList.add("show-fade");
+  function onGpsSuccess(pos) {
+    var lat = pos.coords.latitude;
+    var lng = pos.coords.longitude;
+    if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
+    if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
+    if (typeof map !== "undefined" && map) {
+      map.invalidateSize(true);
+      map.setView([lat, lng], 17);
+    }
+    try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
+    completeSuccessAnimation();
   }
 
-  if ("geolocation" in navigator) {
-    navigator.geolocation.getCurrentPosition(
-      function(pos) {
-        var lat = pos.coords.latitude;
-        var lng = pos.coords.longitude;
-        if (typeof courierPos !== "undefined") courierPos = { lat: lat, lng: lng };
-        if (typeof courierMarker !== "undefined" && courierMarker) courierMarker.setLatLng([lat, lng]);
-        if (typeof map !== "undefined" && map) {
-          map.invalidateSize(true);
-          map.setView([lat, lng], 17);
-        }
-        try { localStorage.setItem("nabla_last_gps", JSON.stringify({ lat: lat, lng: lng })); } catch (e) {}
-      },
-      function(err) {
-        if (typeof showCourierPurpleToast === "function" && err && err.code === 1) {
-          showCourierPurpleToast("Izin GPS ditolak browser.", false);
-        }
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-    );
+  function onGpsError(err, triedLowAccuracy) {
+    if (!triedLowAccuracy && err && err.code !== 1) {
+      // Coba fallback Wi-Fi / jaringan jika GPS presisi tinggi timeout (sering terjadi di laptop/dalam ruangan)
+      navigator.geolocation.getCurrentPosition(
+        onGpsSuccess,
+        function(err2) { onGpsError(err2, true); },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
+      );
+      return;
+    }
+
+    if (btn) {
+      btn.classList.remove("is-synced");
+      btn.style.removeProperty("--slide-x");
+    }
+
+    if (typeof showCourierPurpleToast === "function") {
+      if (err && err.code === 1) {
+        showCourierPurpleToast("Izin GPS diblokir. Klik ikon gembok di kiri URL -> Lokasi -> Izinkan.", false);
+      } else {
+        showCourierPurpleToast("Sinyal GPS belum terkunci. Pastikan GPS HP/PC aktif.", false);
+      }
+    }
   }
+
+  if (!("geolocation" in navigator)) {
+    if (typeof showCourierPurpleToast === "function") {
+      showCourierPurpleToast("Browser tidak mendukung fitur GPS.", false);
+    }
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    onGpsSuccess,
+    function(err) { onGpsError(err, false); },
+    { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+  );
 };
 </script>
 </body>
