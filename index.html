@@ -1283,7 +1283,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797135954906"></script>
+    <script src="main.js?v=1797136238100"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -3049,9 +3049,7 @@ window.__syncNablaGps = function(btn) {
         var remaining = Array.from(document.querySelectorAll("button")).filter(function(b) {
           return (b.textContent || "").trim() === "Selesai";
         });
-        if (remaining.length === 1) {
-          remaining[0].click();
-        }
+        /* NO_AUTO_CLICK_NEXT_STOP */
         syncPaketCounterSafe();
         broadcastKurirState("Konfirmasi Tiba");
       }, 200);
@@ -3070,6 +3068,46 @@ window.__syncNablaGps = function(btn) {
     }, 500);
     // Interval ringan 2 detik (aman untuk CPU)
     setInterval(syncPaketCounterSafe, 2000);
+  });
+})();
+</script>
+<script id="nabla-block-sim-popup-js">
+(function() {
+  function removeSimOrderPopup() {
+    var titleEl = Array.from(document.querySelectorAll("div, h2, h3, p, span")).find(function(el) {
+      return el.children.length === 0 && /Terima Pengiriman Ini\?/i.test((el.textContent || "").trim());
+    });
+    if (!titleEl) return;
+
+    var overlay = titleEl.parentElement;
+    while (overlay && overlay !== document.body && overlay.parentElement !== document.body) {
+      overlay = overlay.parentElement;
+    }
+
+    // Izinkan popup HANYA jika berasal dari kiriman manual tombol "Kirim Order" di Admin
+    var modalText = overlay ? (overlay.textContent || "").toLowerCase() : "";
+    var explicitAdmin = [];
+    try {
+      explicitAdmin = JSON.parse(localStorage.getItem("nabla_explicit_admin_orders") || "[]");
+    } catch (e) {}
+
+    var isManualAdminDispatch = explicitAdmin.some(function(addr) {
+      return addr && modalText.indexOf(addr.toLowerCase()) !== -1;
+    });
+
+    if (!isManualAdminDispatch && overlay && overlay !== document.body) {
+      overlay.remove();
+    }
+  }
+
+  document.addEventListener("click", function() {
+    setTimeout(removeSimOrderPopup, 80);
+    setTimeout(removeSimOrderPopup, 300);
+  }, false);
+
+  window.addEventListener("load", function() {
+    removeSimOrderPopup();
+    setInterval(removeSimOrderPopup, 1000);
   });
 })();
 </script>
