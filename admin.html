@@ -134,6 +134,122 @@
     gap: 5px;
   }
 </style>
+<style id="nabla-admin-split-flow-css">
+.nabla-admin-map-split-wrap {
+  display: grid;
+  grid-template-columns: 38% 62%;
+  gap: 12px;
+  align-items: stretch;
+  width: 100%;
+  margin-top: 8px;
+}
+@media (max-width: 900px) {
+  .nabla-admin-map-split-wrap {
+    grid-template-columns: 1fr;
+  }
+}
+.nabla-admin-flow-panel {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.nabla-flow-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.nabla-flow-draft-box {
+  background: #fffbeb;
+  border: 1px dashed #f59e0b;
+  color: #92400e;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 11.5px;
+  margin-bottom: 10px;
+}
+.nabla-flow-timeline {
+  position: relative;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.nabla-flow-timeline::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  background: #cbd5e1;
+}
+.nabla-flow-step {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.nabla-flow-step.is-active {
+  border: 1.5px solid #7c3aed;
+  background: #faf5ff;
+}
+.nabla-flow-step.is-delivered {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+.nabla-flow-dot {
+  position: absolute;
+  left: -20px;
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: #94a3b8;
+}
+.nabla-flow-step.is-active .nabla-flow-dot {
+  background: #7c3aed;
+}
+.nabla-flow-step.is-delivered .nabla-flow-dot {
+  background: #16a34a;
+}
+.nabla-flow-badge {
+  display: inline-block;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  margin-top: 4px;
+}
+.nabla-flow-badge.src-kurir {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.nabla-flow-badge.src-admin {
+  background: #f3e8ff;
+  color: #6d28d9;
+}
+</style>
 </head>
   <body>
 
@@ -888,6 +1004,124 @@
   window.addEventListener("load", function() {
     setTimeout(injectAdminTableDeleteButtons, 400);
     setInterval(injectAdminTableDeleteButtons, 800);
+  });
+})();
+</script>
+<script id="nabla-admin-split-flow-js">
+(function() {
+  function setupSplitMapContainer() {
+    var mapEl = document.querySelector(".leaflet-container") || document.getElementById("map") || document.getElementById("adminMap");
+    if (!mapEl) return false;
+    if (mapEl.parentElement && mapEl.parentElement.classList.contains("nabla-admin-map-split-wrap")) return true;
+
+    var wrap = document.createElement("div");
+    wrap.className = "nabla-admin-map-split-wrap";
+
+    var leftFlow = document.createElement("div");
+    leftFlow.className = "nabla-admin-flow-panel";
+    leftFlow.id = "nabla-admin-left-flow";
+    leftFlow.innerHTML =
+      '<div class="nabla-flow-header">' +
+        '<span>Alur Tujuan Pengiriman</span>' +
+        '<span id="nabla-flow-count-pill" style="background:#ede9fe;color:#6d28d9;padding:2px 7px;border-radius:999px;">0 Titik</span>' +
+      '</div>' +
+      '<div id="nabla-flow-draft-slot"></div>' +
+      '<div id="nabla-flow-steps-list" class="nabla-flow-timeline">' +
+        '<div style="font-size:12px;color:#64748b;">Menunggu input order dari kurir atau Admin...</div>' +
+      '</div>';
+
+    mapEl.parentNode.insertBefore(wrap, mapEl);
+    wrap.appendChild(leftFlow);
+    wrap.appendChild(mapEl);
+
+    // Paksa Leaflet menyesuaikan ukuran setengah layar kanan
+    setTimeout(function() {
+      window.dispatchEvent(new Event("resize"));
+      if (typeof map !== "undefined" && map && typeof map.invalidateSize === "function") {
+        map.invalidateSize();
+      }
+    }, 250);
+
+    return true;
+  }
+
+  function renderAdminVerticalFlow() {
+    setupSplitMapContainer();
+    var listEl = document.getElementById("nabla-flow-steps-list");
+    var draftSlot = document.getElementById("nabla-flow-draft-slot");
+    var countPill = document.getElementById("nabla-flow-count-pill");
+    if (!listEl) return;
+
+    var liveData = null;
+    try {
+      var raw = localStorage.getItem("nabla_live_kurir_flow_sync");
+      if (raw) liveData = JSON.parse(raw);
+    } catch (e) {}
+
+    // Tampilkan langsung apa yang sedang diketik kurir di kotak pencarian (real-time draft)
+    if (draftSlot) {
+      if (liveData && liveData.draftInput && !/^#[0-9]+/.test(liveData.draftInput)) {
+        draftSlot.innerHTML =
+          '<div class="nabla-flow-draft-box">' +
+            '<div style="font-size:10px;font-weight:800;text-transform:uppercase;">Sedang Diketik Kurir:</div>' +
+            '<div style="font-weight:700;margin-top:2px;">' + liveData.draftInput + '</div>' +
+          '</div>';
+      } else {
+        draftSlot.innerHTML = "";
+      }
+    }
+
+    // Gabungkan data real-time dari kurir & baris tabel di dashboard Admin
+    var stops = (liveData && Array.isArray(liveData.stops) && liveData.stops.length > 0) ? liveData.stops : [];
+
+    if (stops.length === 0) {
+      var tableRows = document.querySelectorAll("table tbody tr");
+      tableRows.forEach(function(tr) {
+        var tds = tr.querySelectorAll("td");
+        if (tds.length >= 4) {
+          var tujuan = tds[1].textContent.trim();
+          var stTxt = tds[3].textContent.trim();
+          var isDone = /Selesai|Terkirim/i.test(stTxt);
+          stops.push({
+            title: tujuan,
+            status: isDone ? "delivered" : "queued",
+            source: "Admin"
+          });
+        }
+      });
+    }
+
+    if (countPill) countPill.textContent = stops.length + " Titik";
+
+    if (stops.length === 0) {
+      listEl.innerHTML = '<div style="font-size:12px;color:#64748b;">Belum ada rute tujuan aktif.</div>';
+      return;
+    }
+
+    listEl.innerHTML = stops.map(function(st, idx) {
+      var cls = st.status === "delivered" ? "is-delivered" : (st.status === "active" ? "is-active" : "");
+      var statusLabel = st.status === "delivered" ? "Terkirim" : (st.status === "active" ? "Tujuan Aktif" : "Antrean Berikutnya");
+      var srcCls = st.source === "Kurir" ? "src-kurir" : "src-admin";
+      var srcText = st.source === "Kurir" ? "Input Kurir" : "Order Admin";
+
+      return (
+        '<div class="nabla-flow-step ' + cls + '">' +
+          '<span class="nabla-flow-dot">' + (idx + 1) + '</span>' +
+          '<div style="font-weight:700;color:#0f172a;line-height:1.3;">' + st.title + '</div>' +
+          '<div style="font-size:11px;color:#475569;margin-top:2px;">' + statusLabel + '</div>' +
+          '<span class="nabla-flow-badge ' + srcCls + '">' + srcText + '</span>' +
+        '</div>'
+      );
+    }).join("");
+  }
+
+  window.addEventListener("storage", function(e) {
+    if (e.key === "nabla_live_kurir_flow_sync") renderAdminVerticalFlow();
+  });
+
+  window.addEventListener("load", function() {
+    setTimeout(renderAdminVerticalFlow, 400);
+    setInterval(renderAdminVerticalFlow, 900);
   });
 })();
 </script>
