@@ -1103,7 +1103,7 @@ body.mode-map .ar-bottom-bar,
       </div>
     </div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="main.js?v=1797126933360"></script>
+    <script src="main.js?v=1797127319146"></script>
   
 <!-- NABLA_LIVE_AR_DRIVER_START -->
 <style>
@@ -1575,28 +1575,68 @@ window.__syncNablaGps = function(btn) {
     return Math.abs(a.lat - b.lat) < 0.00005 && Math.abs(a.lng - b.lng) < 0.00005;
   }
 
-  function resolveNextDeliveryTarget(courierLL) {
-    if (typeof map !== "undefined" && map && typeof map.eachLayer === "function") {
-      var targetMarkers = [];
-      map.eachLayer(function(layer) {
-        if (!layer || layer === nablaPinMarker) return;
-        if (typeof courierMarker !== "undefined" && layer === courierMarker) return;
-        if (typeof layer.getLatLng === "function") {
-          var ll = layer.getLatLng();
-          if (ll && typeof ll.lat === "number" && typeof ll.lng === "number" && !isSameCoord(ll, courierLL)) {
-            var html = (layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "";
-            var numMatch = String(html).match(/>\s*([1-9][0-9]*)\s*</);
-            var orderNum = numMatch ? parseInt(numMatch[1], 10) : 999;
-            targetMarkers.push({ lat: ll.lat, lng: ll.lng, order: orderNum });
-          }
-        }
-      });
-      if (targetMarkers.length > 0) {
-        targetMarkers.sort(function(a, b) { return a.order - b.order; });
-        return targetMarkers[0];
+  // Ambil nomor tujuan aktif dari teks UI (misal "#2 Pasar Jatingaleh" -> 2)
+  function getActiveStopNumberFromUI() {
+    var activeNum = null;
+    var candidates = document.querySelectorAll("input, h1, h2, h3, div, span");
+    for (var i = 0; i < candidates.length; i++) {
+      var el = candidates[i];
+      var txt = (el.value !== undefined ? el.value : el.textContent) || "";
+      txt = txt.trim();
+      var m = txt.match(/^#([1-9][0-9]*)\s+/);
+      if (m) {
+        activeNum = parseInt(m[1], 10);
+        break;
       }
     }
-    return null;
+    return activeNum;
+  }
+
+  function resolveNextDeliveryTarget(courierLL) {
+    if (typeof map === "undefined" || !map || typeof map.eachLayer !== "function") return null;
+
+    var activeStopNum = getActiveStopNumberFromUI();
+    var pendingMarkers = [];
+
+    map.eachLayer(function(layer) {
+      if (!layer || layer === nablaPinMarker) return;
+      if (typeof courierMarker !== "undefined" && layer === courierMarker) return;
+      if (typeof layer.getLatLng !== "function") return;
+
+      var ll = layer.getLatLng();
+      if (!ll || typeof ll.lat !== "number" || typeof ll.lng !== "number") return;
+      if (isSameCoord(ll, courierLL)) return;
+
+      var html = String((layer.options && layer.options.icon && layer.options.icon.options && layer.options.icon.options.html) || "");
+      var elHtml = (layer._icon && layer._icon.innerHTML) || html;
+      var combined = (html + " " + elHtml).toLowerCase();
+
+      // Lewati pin titik yang sudah selesai (berwarna hijau / emerald / done)
+      var isCompletedGreen = /#10b981|#059669|#16a34a|#22c55e|rgb\(16,\s*185,\s*129\)|rgb\(5,\s*150,\s*105\)|rgb\(22,\s*163,\s*74\)|emerald|green|selesai|done/.test(combined);
+
+      var numMatch = combined.match(/>\s*([1-9][0-9]*)\s*</);
+      var orderNum = numMatch ? parseInt(numMatch[1], 10) : 999;
+
+      // Jika UI sudah menunjukkan nomor aktif (misal #2), abaikan semua nomor di bawahnya (< activeStopNum)
+      if (activeStopNum !== null && orderNum < activeStopNum) return;
+      if (isCompletedGreen && activeStopNum === null) return;
+
+      pendingMarkers.push({
+        lat: ll.lat,
+        lng: ll.lng,
+        order: orderNum,
+        isExactActive: (activeStopNum !== null && orderNum === activeStopNum)
+      });
+    });
+
+    if (pendingMarkers.length === 0) return null;
+
+    // Prioritaskan pin yang cocok persis dengan #N di UI, jika tidak ada ambil nomor terkecil yang tersisa
+    var exact = pendingMarkers.find(function(m) { return m.isExactActive; });
+    if (exact) return exact;
+
+    pendingMarkers.sort(function(a, b) { return a.order - b.order; });
+    return pendingMarkers[0];
   }
 
   function buildPinIcon(isTarget) {
@@ -1644,7 +1684,6 @@ window.__syncNablaGps = function(btn) {
     }
   }
 
-  // Hubungkan tombol "+ Paket ( N )" agar langsung membuka tab Antrean
   document.addEventListener("click", function(e) {
     var btn = e.target && e.target.closest("button");
     if (!btn) return;
@@ -1665,12 +1704,12 @@ window.__syncNablaGps = function(btn) {
 
   window.addEventListener("load", function() {
     setTimeout(updateNablaMapIndicator, 300);
-    setInterval(updateNablaMapIndicator, 1000);
+    setInterval(updateNablaMapIndicator, 700);
   });
 
   document.addEventListener("click", function() {
-    setTimeout(updateNablaMapIndicator, 200);
-    setTimeout(updateNablaMapIndicator, 750);
+    setTimeout(updateNablaMapIndicator, 150);
+    setTimeout(updateNablaMapIndicator, 600);
   }, true);
 })();
 </script>
