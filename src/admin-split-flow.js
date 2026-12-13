@@ -1,4 +1,31 @@
 (function() {
+
+  // Mode Real: catat HANYA order yang diketik manual oleh Admin dan dikirim lewat tombol "Kirim Order"
+  document.addEventListener("click", function(e) {
+    var btn = e.target && e.target.closest("button");
+    if (!btn) return;
+    if (/Kirim\s*Order/i.test((btn.textContent || "").trim())) {
+      var formArea = btn.parentElement;
+      if (!formArea) return;
+      var inputs = Array.from(formArea.querySelectorAll("input[type='text'], input:not([type])"));
+      var addrInput = inputs[inputs.length - 1];
+      var dest = addrInput ? addrInput.value.trim() : "";
+      if (!dest) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return false;
+      }
+      try {
+        var list = JSON.parse(localStorage.getItem("nabla_explicit_admin_orders") || "[]");
+        var norm = dest.toLowerCase();
+        if (list.indexOf(norm) === -1) {
+          list.push(norm);
+          localStorage.setItem("nabla_explicit_admin_orders", JSON.stringify(list));
+        }
+      } catch (err) {}
+    }
+  }, true);
+
   if (!document.getElementById("nabla-admin-split-flow-css")) {
     var style = document.createElement("style");
     style.id = "nabla-admin-split-flow-css";
